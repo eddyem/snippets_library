@@ -71,9 +71,9 @@ sl_list_t *sl_list_push(sl_list_t **lst, void *v){
  * @return data from lst head
  */
 void *sl_list_pop(sl_list_t **lst){
+    if(!lst || !*lst) return NULL;
     void *ret;
     sl_list_t *node = *lst;
-    if(!lst || !*lst) return NULL;
     ret = (*lst)->data;
     *lst = (*lst)->next;
     FREE(node);

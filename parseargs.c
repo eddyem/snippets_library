@@ -72,6 +72,7 @@ static int myatoll(void *num, char *str, sl_argtype_e t){
     assert(str);
     assert(num);
     tmp = strtoll(str, &endptr, 0);
+    if(errno == ERANGE) return FALSE; // overfull
     if(endptr == str || *str == '\0' || *endptr != '\0')
         return FALSE;
     switch(t){
@@ -99,6 +100,7 @@ static int myatod(void *num, const char *str, sl_argtype_e t){
     char *endptr;
     assert(str);
     tmp = strtod(str, &endptr);
+    if(errno == ERANGE) return FALSE; // overfull
     if(endptr == str || *str == '\0' || *endptr != '\0')
         return FALSE;
     switch(t){
@@ -108,6 +110,7 @@ static int myatod(void *num, const char *str, sl_argtype_e t){
         break;
         case arg_float:
         default:
+            if(tmp < __FLT_MIN__ || tmp > __FLT_MAX__) return FALSE; // overfull
             fptr = (float *) num;
             *fptr = (float)tmp;
         break;
@@ -227,6 +230,7 @@ void sl_parseargs_hf(int *argc, char ***argv, sl_option_t *options, void (*helpf
     //assert(opts[0].name);
     // first we count how much values are in opts
     for(optsize = 0; opts->help; optsize++, opts++);
+    if(0 == optsize) return;
     // now we can allocate memory
     // TODO: FREE all unneeded memory at end of function
     short_options = calloc(optsize * 3 + 2, 1); // multiply by three for '::' in case of args in opts, add 1 for starting ':'
@@ -283,6 +287,7 @@ void sl_parseargs_hf(int *argc, char ***argv, sl_option_t *options, void (*helpf
             prevshrt = shortlist[i];
         }
     }
+    for(int i = 0; i < optsize; ++i) FREE(longlist[i]);
     FREE(longlist); FREE(shortlist);
 #ifdef EBUG
     DBG("Argc=%d, argv[0]=%s, argv[1]=%s, short=%s", *argc, (*argv)[0], (*argv)[1], short_options);
@@ -346,7 +351,8 @@ void sl_parseargs_hf(int *argc, char ***argv, sl_option_t *options, void (*helpf
             case arg_function:
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-                result = ((sl_argfn_t)aptr)(optarg);
+                sl_argfn_t fn = (sl_argfn_t)aptr;
+                result = fn(optarg);
 #pragma GCC diagnostic pop
                 break;
         }
@@ -526,6 +532,7 @@ int sl_get_suboption(char *str, sl_suboption_t *opt){
     int ret = FALSE;
     char *tmpbuf;
     tok = strtok_r(str, ":,", &tmpbuf);
+    if(!tok) return FALSE;
     do{
         char *val = strchr(tok, '=');
         int noarg = 0;

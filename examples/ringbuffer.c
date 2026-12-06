@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include <usefull_macros.h>
 
 #define BUFS 128
@@ -45,35 +46,44 @@ int main(int argc, char **argv){
     if(G.help) sl_showhelp(-1, cmdlnopts);
     sl_ringbuffer_t *b = sl_RB_new(G.size);
     if(!b) return 1;
+    green("This is %s\n", sl_getPSname(getpid()));
     printf("Created ring buffer of %d bytes\n", G.size);
     printf("Enter lines of text to fill it or type (get) to get one line from buffer\n");
     ssize_t got = -1;
     char buf[BUFS];
-    for(int nline = 1; ; ++nline){
+    char *ln = NULL; size_t ls = 0;
+    for(int nline = 0; ; ++nline){
         printf("%4d > ", nline);
-        char *ln = NULL; size_t ls = 0;
         got = getline(&ln, &ls, stdin);
-        if(got < 1){ FREE(ln); break; }
+        if(got < 1){ printf("\n");  break; } // ctrl+D
+        else if(got == 1){ --nline; continue; } // empty line
         if(0 == strcmp(ln, "get\n")){
             if(sl_RB_readline(b, buf, BUFS)){
                 printf("line: %s\n", buf);
                 nline -= 2;
-            }else --nline;
+            }else{
+                printf("buffer is empty\n");
+                --nline;
+            }
             continue;
         }
+        //ln[got-1] = 0; // test without '\n'
         if(!sl_RB_writestr(b, ln)){
             WARNX("Buffer overfull");
             break;
         }
     }
-    printf("\n This is all rest buffer data:\n");
-    for(int nline = 1; ; ++nline){
-        int r = sl_RB_readline(b, buf, BUFS);
-        if(r < 1){
-            if(r == -1) WARNX("Next string it too long");
-            break;
+    FREE(ln);
+    if(sl_RB_hasbyte(b, '\n') != -1){
+        printf("\n This is all rest buffer data:\n");
+        for(int nline = 1; ; ++nline){
+            int r = sl_RB_readline(b, buf, BUFS);
+            if(r < 1){
+                if(r == -1) WARNX("Next string it too long");
+                break;
+            }
+            printf("line %d: %s\n", nline, buf);
         }
-        printf("line %d: %s\n", nline, buf);
     }
     sl_RB_delete(&b);
     return 0;

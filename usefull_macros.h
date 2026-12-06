@@ -394,7 +394,7 @@ size_t sl_RB_datalen(sl_ringbuffer_t *b);
 size_t sl_RB_freesize(sl_ringbuffer_t *b);
 void sl_RB_clearbuf(sl_ringbuffer_t *b);
 ssize_t sl_RB_readline(sl_ringbuffer_t *b, char *s, size_t len);
-size_t sl_RB_writestr(sl_ringbuffer_t *b, char *s);
+size_t sl_RB_writestr(sl_ringbuffer_t *b, const char *s);
 
 /******************************************************************************\
                          The original socket.h

@@ -40,25 +40,19 @@
  */
 char *sl_getPSname(pid_t pid){
     static char name[PATH_MAX];
-    char *pp = name, byte, path[PATH_MAX];
+    char path[PATH_MAX];
     FILE *file;
-    int cntr = 0;
-    size_t sz;
-    snprintf(path, PATH_MAX, PROC_BASE "/%d/cmdline", pid);
+    snprintf(path, PATH_MAX, PROC_BASE "/%d/comm", pid);
     file = fopen(path, "r");
     if(!file) return NULL; // there's no such file
-    do{ // read basename
-        sz = fread(&byte, 1, 1, file);
-        if(sz != 1) break;
-        if(byte != '/') *pp++ = byte;
-        else{
-            pp = name;
-            cntr = 0;
-        }
-    }while(byte && cntr++ < PATH_MAX-1);
-    name[cntr] = 0;
+    char *ret = NULL;
+    if(fgets(name, PATH_MAX, file)){
+        // Remove trailing newline
+        name[strcspn(name, "\n")] = '\0';
+        ret = name;
+    }
     fclose(file);
-    return name;
+    return ret;
 }
 
 /**

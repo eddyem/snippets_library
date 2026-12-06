@@ -262,15 +262,17 @@ int sl_conf_readopts(const char *filename, sl_option_t *options){
             if(!argv) ERRX("sl_conf_readopts: realloc() error");
         }
         if(argc == 2) argv[0] = strdup(__progname); // all as should be
+        size_t L = 0;
         if(r == 2){
             // remove trailing/ending quotes
             sl_remove_quotes(val);
-            snprintf(obuf, BUFSZ-1, "--%s=%s", key, val);
-        }else snprintf(obuf, BUFSZ-1, "--%s", key);
+            L = snprintf(obuf, BUFSZ-1, "--%s=%s", key, val);
+        }else L = snprintf(obuf, BUFSZ-1, "--%s", key);
+        if(L >= BUFSZ - 1) obuf[BUFSZ-1] = 0;
         DBG("next argv: '%s'", obuf);
         argv[argc-1] = strdup(obuf);
     }while(1);
-    if(!argc) return 0;
+    if(argc == 1) return 0;
     int N = argc; char **a = argv;
     sl_parseargs_hf(&argc, &a, options, sl_conf_showhelp);
     for(int n = 0; n < N; ++n) free(argv[n]);

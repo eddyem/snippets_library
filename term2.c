@@ -109,6 +109,7 @@ int sl_tty_fdescr(const char *comdev, const char *format, int speed, int exclusi
     struct termios2 newtty;
     if(ioctl(comfd, TCGETS2, &newtty)){ // Get settings
         WARN(_("Can't get old TTY settings"));
+        close(comfd);
         return -1;
     }
     DBG("change termios flags");
@@ -128,6 +129,7 @@ int sl_tty_fdescr(const char *comdev, const char *format, int speed, int exclusi
     DBG("OK, check");
     if(ioctl(comfd, TCGETS2, &newtty)){ // Get settings
         WARN(_("Can't get old TTY settings"));
+        close(comfd);
         return -1;
     }
     if(exclusive){
@@ -143,7 +145,8 @@ int sl_tty_fdescr(const char *comdev, const char *format, int speed, int exclusi
 }
 
 /**
- * @brief restore_tty - restore opened TTY to previous state and close it
+ * @brief sl_tty_close - close TTY
+ * @param descr - serial descriptor
  */
 void sl_tty_close(sl_tty_t **descr){
     if(descr == NULL || *descr == NULL) return;
@@ -292,8 +295,20 @@ int sl_tty_read(sl_tty_t *d){
  * @return 0 if all OK
  */
 int sl_tty_write(int comfd, const char *buff, size_t length){
-    ssize_t L = write(comfd, buff, length);
-    if((size_t)L != length){
+    size_t written = 0;
+    do{
+        ssize_t L = write(comfd, buff + written, length);
+        if(L > 0){
+            length -= L;
+            written += L;
+        }else{
+            if(errno == EINTR){
+                usleep(1000);
+                continue;
+            }else break;
+        }
+    }while(length);
+    if(length){
         WARN("Write error");
         return 1;
     }

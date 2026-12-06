@@ -27,6 +27,7 @@
  * @return RB
  */
 sl_ringbuffer_t *sl_RB_new(size_t size){
+    if(size < 2) return NULL;
     sl_ringbuffer_t *b = MALLOC(sl_ringbuffer_t, 1);
     b->data = MALLOC(uint8_t, size);
     pthread_mutex_init(&b->busy, NULL);
@@ -43,6 +44,7 @@ void sl_RB_delete(sl_ringbuffer_t **b){
     if(!b || !*b) return;
     sl_ringbuffer_t *bptr = *b;
     FREE(bptr->data);
+    pthread_mutex_destroy(bptr->busy);
     *b = 0;
     FREE(bptr);
 }
@@ -59,6 +61,7 @@ static size_t datalen(sl_ringbuffer_t *b){
 
 // datalen but with blocking of RB
 size_t sl_RB_datalen(sl_ringbuffer_t *b){
+    if(!b) return 0;
     pthread_mutex_lock(&b->busy);
     size_t l = datalen(b);
     pthread_mutex_unlock(&b->busy);
@@ -67,6 +70,7 @@ size_t sl_RB_datalen(sl_ringbuffer_t *b){
 
 // size of free space in buffer
 size_t sl_RB_freesize(sl_ringbuffer_t *b){
+    if(!b) return 0;
     pthread_mutex_lock(&b->busy);
     size_t l = b->length - datalen(b) - 1;
     pthread_mutex_unlock(&b->busy);
@@ -95,15 +99,21 @@ static ssize_t hasbyte(sl_ringbuffer_t *b, uint8_t byte){
     return -2;
 }
 
-// hasbyte with block
+/**
+ * @brief sl_RB_hasbyte - find if `byte` presents in buffer's data
+ * @param b - ring buffer
+ * @param byte - data byte
+ * @return index of byte in ringbuffer (0..b->length-1)
+ */
 ssize_t sl_RB_hasbyte(sl_ringbuffer_t *b, uint8_t byte){
+    if(!b) return -1;
     pthread_mutex_lock(&b->busy);
-    size_t idx = hasbyte(b, byte);
+    ssize_t idx = hasbyte(b, byte);
     pthread_mutex_unlock(&b->busy);
     return idx;
 }
 // increment head or tail
-inline void incr(sl_ringbuffer_t *b, volatile size_t *what, size_t n){
+static inline void incr(sl_ringbuffer_t *b, volatile size_t *what, size_t n){
     *what += n;
     if(*what >= b->length) *what -= b->length;
 }
@@ -133,6 +143,7 @@ static size_t rbread(sl_ringbuffer_t *b, uint8_t *s, size_t len){
  * @return amount of bytes read
  */
 size_t sl_RB_read(sl_ringbuffer_t *b, uint8_t *s, size_t len){
+    if(!b || !s || !len) return 0;
     pthread_mutex_lock(&b->busy);
     size_t got = rbread(b, s, len);
     pthread_mutex_unlock(&b->busy);
@@ -148,6 +159,7 @@ size_t sl_RB_read(sl_ringbuffer_t *b, uint8_t *s, size_t len){
  * @return amount of bytes read or -1 if `s` have insufficient size
  */
 ssize_t sl_RB_readto(sl_ringbuffer_t *b, uint8_t byte, uint8_t *s, size_t len){
+    if(!b || !s || !len) return 0;
     ssize_t got = 0;
     pthread_mutex_lock(&b->busy);
     ssize_t idx = hasbyte(b, byte);
@@ -171,6 +183,7 @@ ret:
  * !!! this function changes '\n' to 0 in `s`; `len` should include trailing '\0' too
  */
 ssize_t sl_RB_readline(sl_ringbuffer_t *b, char *s, size_t len){
+    if(!b || !s || !len) return 0;
     ssize_t got = 0;
     pthread_mutex_lock(&b->busy);
     ssize_t idx = hasbyte(b, '\n');
@@ -200,6 +213,7 @@ ret:
  * @return FALSE if there's no place for `byte` in `b`
  */
 int sl_RB_putbyte(sl_ringbuffer_t *b, uint8_t byte){
+    if(!b) return FALSE;
     int rtn = FALSE;
     pthread_mutex_lock(&b->busy);
     size_t s = datalen(b);
@@ -220,6 +234,7 @@ ret:
  * @return amount of bytes wrote (can be less than `len`)
  */
 size_t sl_RB_write(sl_ringbuffer_t *b, const uint8_t *str, size_t len){
+    if(!b || !str || !len) return 0;
     pthread_mutex_lock(&b->busy);
     size_t r = b->length - 1 - datalen(b); // rest length
     DBG("rest: %zd, need: %zd", r, len);
@@ -249,6 +264,7 @@ ret:
  * @param b - rb
   */
 void sl_RB_clearbuf(sl_ringbuffer_t *b){
+    if(!b) return;
     pthread_mutex_lock(&b->busy);
     b->head = 0;
     b->tail = 0;
@@ -261,11 +277,17 @@ void sl_RB_clearbuf(sl_ringbuffer_t *b){
  * @param s - string !!! can be modified if have no '\n' on end !!!
  * @return amount of bytes written (strlen of s) or 0
  */
-size_t sl_RB_writestr(sl_ringbuffer_t *b, char *s){
+size_t sl_RB_writestr(sl_ringbuffer_t *b, const char *s){
+    if(!b || !s) return 0;
     size_t len = strlen(s);
+    if(len == 0) return 0;
     pthread_mutex_lock(&b->busy);
     size_t r = b->length - 1 - datalen(b); // rest length
-    if(s[len-1] != '\n') s[len++] = '\n';
+    int needeol = 0;
+    if(s[len-1] != '\n'){
+        needeol = 1;
+        ++len;
+    }
     if(len > r){ len = 0; goto ret; } // insufficient space - don't even try to write a part
     size_t _1st = b->length - b->tail;
     if(_1st > len) _1st = len;
@@ -274,6 +296,11 @@ size_t sl_RB_writestr(sl_ringbuffer_t *b, char *s){
         memcpy(b->data, s+_1st, len-_1st);
     }
     incr(b, &b->tail, len);
+    if(needeol){
+        int idx = b->tail - 1;
+        if(idx < 0) idx = b->length - 1;
+        b->data[idx] = '\n';
+    }
 ret:
     pthread_mutex_unlock(&b->busy);
     return len;
