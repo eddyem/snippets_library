@@ -512,6 +512,10 @@ static void *serverthread(void _U_ *d){
                 poll_set[nfd].events = POLLIN;
                 DBG("got client[%d], fd=%d", nfd, client);
                 sl_sock_t *c = clients[nfd];
+                c->outplen = 0;
+                c->lineno = 0;
+                c->gotemptyline = 0;
+                c->sockmethod = SOCKM_RAW;
                 c->fd = client;
                 DBG("memcpy");
                 memcpy(c->addrinfo->ai_addr, &a, len);
