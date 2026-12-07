@@ -528,16 +528,16 @@ static void *serverthread(void _U_ *d){
                     *c->IP = 0;
                     DBG("got UNIX socket client");
                 }
+                ++nfd;
                 if(s->newconnect_handler && s->newconnect_handler(c) == FALSE){
                     DBG("Client %s rejected", c->IP);
-                    disconnect_c(c, nfd);
+                    disconnect_c(c, nfd - 1);
                 }else{
                     if(!c->buffer){ // allocate memory for client's ringbuffer
                         DBG("allocate ringbuffer");
                         c->buffer = sl_RB_new(s->buffer->length); // the same size as for master
                     }
                 }
-                ++nfd;
             }
         }
         // scan connections
