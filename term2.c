@@ -200,6 +200,7 @@ int sl_tty_setformat(sl_tty_t *d, const char *format){
     if(!d) return FALSE;
     if(!format) return TRUE; // default format
     if(!parse_format(format, NULL)) return FALSE;
+    FREE(d->format);
     d->format = strdup(format);
     return TRUE;
 }
@@ -297,6 +298,7 @@ int sl_tty_read(sl_tty_t *d){
 int sl_tty_write(int comfd, const char *buff, size_t length){
     size_t written = 0;
     do{
+        errno = 0;
         ssize_t L = write(comfd, buff + written, length);
         if(L > 0){
             length -= L;

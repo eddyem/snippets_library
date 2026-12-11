@@ -44,8 +44,8 @@ void sl_RB_delete(sl_ringbuffer_t **b){
     if(!b || !*b) return;
     sl_ringbuffer_t *bptr = *b;
     FREE(bptr->data);
-    pthread_mutex_destroy(bptr->busy);
-    *b = 0;
+    pthread_mutex_destroy(&bptr->busy);
+    *b = NULL;
     FREE(bptr);
 }
 
@@ -179,7 +179,7 @@ ret:
  * @param b - rb
  * @param s - string buffer
  * @param len - length of `s`
- * @return amount of characters read or -2 if buffer overflow
+ * @return amount of characters read or -1 if buffer overflow
  * !!! this function changes '\n' to 0 in `s`; `len` should include trailing '\0' too
  */
 ssize_t sl_RB_readline(sl_ringbuffer_t *b, char *s, size_t len){

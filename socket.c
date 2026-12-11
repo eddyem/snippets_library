@@ -114,8 +114,10 @@ void sl_sock_delete(sl_sock_t **sock){
  */
 static void *clientrbthread(void *d){
     sl_sock_t *s = (sl_sock_t*) d;
+    char *buf = NULL;
+    if(!s || !s->buffer) goto errex;
     size_t buflen = s->buffer->length;
-    char *buf = MALLOC(char, buflen);
+    buf = MALLOC(char, buflen);
     DBG("Start client read buffer thread");
     while(s && s->connected){
         pthread_mutex_lock(&s->mutex);
@@ -136,10 +138,11 @@ static void *clientrbthread(void *d){
         do{
             ssize_t written = sl_RB_write(s->buffer, (uint8_t*)buf + got, n-got);
             //DBG("Put %zd to buffer, got=%zd, n=%zd", written, got, n);
-            if(got > n) goto errex;
-            if(written > 0) got += written;
-            else usleep(10000); // don't burn CPU if buffer still full
-        }while(got != n);
+            if(written > 0){
+                got += written;
+                if(got > n) goto errex;
+            }else usleep(10000); // don't burn CPU if buffer still full
+        }while(got != n && s->connected);
         //DBG("All messsages done");
     }
 errex:
@@ -195,7 +198,8 @@ static int iswebheader(sl_sock_t *client, char *str){
                 if(slash){
                     char *eol = strstr(slash, "HTTP");
                     if(eol){ // move to `str` head
-                        size_t l = eol - slash - 2;
+                        ssize_t l = eol - slash - 2;
+                        if(l < 0) return TRUE; // trash in request
                         memmove(str, slash+1, l);
                         str[l] = 0;
                         DBG("User asks GET '%s' -> run parser", str);
@@ -703,6 +707,9 @@ int sl_sock_open(sl_socktype_e type, const char *path, int isserver, int ai_sock
         char *str = convunsname(path, &ai.ai_addrlen);
         DBG("path+1: %s", str+1);
         if(!str) return -1;
+        if(*str){ // not a virtual socket
+            if(access(str, F_OK) == 0) unlink(str); // unlink existant named socket for bind()
+        }
         unaddr.sun_family = AF_UNIX;
         ai.ai_addr = (struct sockaddr*) &unaddr;
         memcpy(unaddr.sun_path, str, UNIX_SOCK_PATH_MAX);
@@ -887,15 +894,25 @@ ssize_t sl_sock_sendbinmessage(sl_sock_t *socket, const uint8_t *msg, size_t l){
         return l;
     }
     DBG("send to fd=%d message with len=%zd (%s)", socket->fd, l, msg);
-    while(socket && socket->connected && 1 != sl_canwrite(socket->fd)) usleep(1000);
+    int errcnt = 0;
+    while(socket && socket->connected){
+        int cw = sl_canwrite(socket->fd);
+        if(cw == -1 && ++errcnt > 5) return -1; // errors: disconnected?
+        else if(cw == 1) break;
+        usleep(1000);
+    }
     if(!socket || !socket->connected) return -1;
     DBG("lock");
     pthread_mutex_lock(&socket->mutex);
     DBG("SEND");
     ssize_t sent = 0;
     do{
-        ssize_t r = send(socket->fd, msg+sent, l, MSG_NOSIGNAL);
+        ssize_t r = send(socket->fd, msg+sent, l - sent, MSG_NOSIGNAL);
         if(r < 0){
+            if(errno == EINTR){
+                usleep(1000);
+                continue;
+            }
             sent = -1;
             break;
         }else if(r == 0) usleep(1000);

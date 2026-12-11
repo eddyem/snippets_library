@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 21:22+0300\n"
+"POT-Creation-Date: 2026-12-11 17:30+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,11 +53,11 @@ msgid "Can't open PID file"
 msgstr ""
 
 #. amount of pcount and/or scount wrong
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:56
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:54
 msgid "Wrong helpstring!"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:86
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:85
 msgid "Integer out of range"
 msgstr ""
 
@@ -98,64 +98,69 @@ msgstr ""
 msgid "Need argument with %s type\n"
 msgstr ""
 
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:431
+#, c-format
+msgid " (can occur multiple times)"
+msgstr ""
+
 #. print only one message
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:453
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:454
 msgid "sl_showhelp(): option index out of range"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:459
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:460
 #, c-format
 msgid "Usage: %s [arguments]\n"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:550
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:551
 #, c-format
 msgid "Wrong parameter: %s"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:554
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:555
 #, c-format
 msgid "%s: need argument!"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:558
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:559
 #, c-format
 msgid "Wrong argument \"%s\" of parameter \"%s\""
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:132
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:134
 msgid "Server disconnected"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:432
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:436
 msgid "Can't start server handlers thread"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:506
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:510
 msgid "Limit of connections reached"
 msgstr ""
 
 #. check for RB overflow
 #. -1 - buffer empty (can't be), -2 - buffer overflow
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:555
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:556
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:563
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:564
 #, c-format
 msgid "Server thread: ring buffer overflow for fd=%d"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:570
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:578
 #, c-format
 msgid "Server thread: can't write data to ringbuffer: overflow from fd=%d"
 msgstr ""
 
 #. buffer overflow
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:582
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:590
 #, c-format
 msgid "Server thread: buffer overflow from fd=%d"
 msgstr ""
 
 #. never reached
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:734
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:745
 #, c-format
 msgid "Unsupported socket type %d"
 msgstr ""
@@ -193,11 +198,11 @@ msgid "Need non-zero buffer for TTY device"
 msgstr ""
 
 #. Get settings
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:222
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:223
 msgid "Can't get current TTY settings"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:225
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:226
 #, c-format
 msgid "Can't set exact speed %d"
 msgstr ""

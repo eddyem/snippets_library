@@ -114,7 +114,7 @@ static int r_WARN(const char *fmt, ...){
     }else
         i = vfprintf(stderr, fmt, ar);
     va_end(ar);
-    i++;
+    ++i;
     fprintf(stderr, COLOR_OLD "\n");
     return i;
 }
@@ -131,15 +131,15 @@ static const char stars[] = "****************************************";
  * @return number of printed symbols
  */
 static int s_WARN(const char *fmt, ...){
-    va_list ar; int i;
-    i = fprintf(stderr, "\n%s\n", stars);
+    va_list ar;
+    int i = fprintf(stderr, "\n%s\n", stars);
     va_start(ar, fmt);
     if(globErr){
         errno = globErr;
         vwarn(fmt, ar);
         errno = 0;
     }else
-        i = +vfprintf(stderr, fmt, ar);
+        i += vfprintf(stderr, fmt, ar);
     va_end(ar);
     i += fprintf(stderr, "\n%s\n", stars);
     i += fprintf(stderr, "\n");
@@ -448,11 +448,12 @@ int sl_canread(int fd){
 /**
  * @brief sl_canwrite - run select() for given fd
  * @param fd - file descriptor
- * @return -1 if EINTR, 0 if none, 1 if ready to write without blocking
+ * @return -1 in case of error, 0 if none, 1 if ready to write without blocking
  */
 int sl_canwrite(int fd){
     fd_set fds;
     struct timeval timeout;
+    if(fd < 0) return -1;
     timeout.tv_sec = 0;
     timeout.tv_usec = 100;
     FD_ZERO(&fds);
@@ -513,7 +514,7 @@ void sl_deletelog(sl_log_t **log){
 }
 
 /**
- * @brief sl_putlog - put message to log file with/without timestamp
+ * @brief sl_putlogt - put message to log file with/without timestamp
  * @param timest - ==1 to put timestamp
  * @param log - pointer to log structure
  * @param lvl - message loglevel (if lvl > loglevel, message won't be printed)
@@ -531,7 +532,10 @@ int sl_putlogt(int timest, sl_log_t *log, sl_loglevel_e lvl, const char *fmt, ..
     double t0 = sl_dtime();
     int locked = 0;
     while(sl_dtime() - t0 < 0.1){ // timeout for 0.1s
-        if(-1 == flock(lfd, LOCK_EX | LOCK_NB)) continue;
+        if(-1 == flock(lfd, LOCK_EX | LOCK_NB)){
+            usleep(1000);
+            continue;
+        }
         locked = 1;
         break;
     }
@@ -560,8 +564,10 @@ int sl_putlogt(int timest, sl_log_t *log, sl_loglevel_e lvl, const char *fmt, ..
         char strtm[128];
         time_t t = time(NULL);
         struct tm *curtm = localtime(&t);
-        strftime(strtm, 128, "%Y/%m/%d-%H:%M:%S", curtm);
-        i = fprintf(logfd, "%s", strtm);
+        if(curtm){
+            strftime(strtm, 128, "%Y/%m/%d-%H:%M:%S", curtm);
+            i = fprintf(logfd, "%s", strtm);
+        }else i = fprintf(logfd, "[localtime() error]");
     }
     i += fprintf(logfd, "\t");
     va_list ar;

@@ -285,7 +285,7 @@ static int confsort(const void *a1, const void *a2){
     const sl_option_t *o1 = (sl_option_t*)a1, *o2 = (sl_option_t*)a2;
     const char *l1 = o1->name, *l2 = o2->name;
     // move empty options to end of list
-    if(!l1 && !l2) return 1;
+    if(!l1 && !l2) return 0;
     if(!l1) return 1;
     if(!l2) return -1;
     return strcmp(l1, l2);

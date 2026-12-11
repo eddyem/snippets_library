@@ -44,12 +44,10 @@ void sl_helpstring(char *s){
     char *str = s;
     // check `helpstring` and set it to default in case of error
     for(; pcount < 2; str += 2){
-        if(!(str = strchr(str, '%'))) break;
-        if(str[1] != '%') pcount++; // increment '%' counter if it isn't "%%"
-        else{
-            str += 2; // pass next '%'
-            continue;
-        }
+        if(!(str = strchr(str, '%'))) break; // no more percents
+        if(str[1] != '%') ++pcount; // increment '%' counter if it isn't "%%"
+        else if(str[1] == 0) break; // end of line
+        else continue;
         if(str[1] == 's') scount++; // increment "%s" counter
     };
     if(pcount > 1 || pcount != scount){ // amount of pcount and/or scount wrong
@@ -71,6 +69,7 @@ static int myatoll(void *num, char *str, sl_argtype_e t){
     char *endptr;
     assert(str);
     assert(num);
+    errno = 0;
     tmp = strtoll(str, &endptr, 0);
     if(errno == ERANGE) return FALSE; // overfull
     if(endptr == str || *str == '\0' || *endptr != '\0')
@@ -99,6 +98,7 @@ static int myatod(void *num, const char *str, sl_argtype_e t){
     float *fptr;
     char *endptr;
     assert(str);
+    errno = 0;
     tmp = strtod(str, &endptr);
     if(errno == ERANGE) return FALSE; // overfull
     if(endptr == str || *str == '\0' || *endptr != '\0')
@@ -207,7 +207,7 @@ void *get_aptr(void *paptr, sl_argtype_e type){
     *((void***)paptr) = aptr;
     aptr[i] = NULL;
     if(sz){
-        aptr[i - 1] = malloc(sz);
+        aptr[i - 1] = calloc(1, sz);
     }else
         aptr[i - 1] = &aptr[i - 1];
     return aptr[i - 1];
@@ -413,6 +413,7 @@ static void pr_helpstring(sl_option_t *opt, char *buf, int indent, size_t bufsz)
     }
     if(havelongopt){
         p += snprintf(buf+p, bufsz-p, "--%s", opt->name);
+        if(p >= bufsz) return;
         if(opt->has_arg == NEED_ARG || opt->has_arg == MULT_PAR) // required argument
             p += snprintf(buf+p, bufsz-p, "=arg");
         else if(opt->has_arg == OPT_ARG) // optional argument
@@ -425,9 +426,9 @@ static void pr_helpstring(sl_option_t *opt, char *buf, int indent, size_t bufsz)
     }
     if(indent > 0){
         assert(p < (size_t)indent);
-        printf("%-*s%s", indent+1, buf, _(opt->help)); // write options & at least 2 spaces after
-    }else printf("%s   %s", buf, _(opt->help));
-    if(opt->has_arg == MULT_PAR) printf(" (can occur multiple times)");
+        printf("%-*s%s", indent+1, buf, N_(opt->help)); // write options & at least 2 spaces after
+    }else printf("%s   %s", buf, N_(opt->help));
+    if(opt->has_arg == MULT_PAR) printf(_(" (can occur multiple times)"));
     printf("\n");
 }
 

@@ -10,20 +10,8 @@ project(${PROJ} VERSION ${VERSION} LANGUAGES C)
 # default flags
 set(CMAKE_C_FLAGS "$ENV{CFLAGS} -O2 -pedantic-errors")
 set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS}")
-set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS} -Wextra -Wall -Werror -W")
+set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS} -Wextra -Wall -Werror ")
 set(CMAKE_COLOR_MAKEFILE ON)
-
-# threads number definition
-if(NOT DEFINED PROCESSOR_COUNT)
-  set(PROCESSOR_COUNT 2) # by default 2 cores
-  set(cpuinfo_file "/proc/cpuinfo")
-  if(EXISTS "${cpuinfo_file}")
-    file(STRINGS "${cpuinfo_file}" procs REGEX "^processor.: [0-9]+$")
-    list(LENGTH procs PROCESSOR_COUNT)
-  endif()
-endif()
-add_definitions(-DTHREAD_NUMBER=${PROCESSOR_COUNT})
-message("In multithreaded operations will use ${PROCESSOR_COUNT} threads")
 
 option(EXAMPLES "Build examples" OFF)
 option(DEBUG "Compile in debug mode" OFF)
@@ -71,13 +59,6 @@ endif()
 #find_package(PkgConfig REQUIRED)
 #pkg_check_modules(${PROJ} REQUIRED ${MODULES})
 
-# external modules like OpenMP:
-include(FindOpenMP)
-if(OPENMP_FOUND)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}")
-    add_definitions(-DOMP_FOUND)
-endif()
 ###### additional flags ######
 #list(APPEND ${PROJ}_LIBRARIES "-lfftw3_threads")
 
@@ -103,8 +84,9 @@ add_definitions(-DLOCALEDIR=\"${LOCALEDIR}\"
         -DMAJOR_VERSION=\"${MAJOR_VERSION}\")
 
 # -l
-target_link_libraries(${PROJ} ${${PROJ}_LIBRARIES} -lm)
+target_link_libraries(${PROJ} ${${PROJ}_LIBRARIES} -lm -pthread)
 
+include(GNUInstallDirs)
 set(PCFILE "${CMAKE_BINARY_DIR}/${PROJ}.pc")
 configure_file("${PROJ}.pc.in" ${PCFILE} @ONLY)
 
@@ -112,7 +94,6 @@ set_target_properties(${PROJ} PROPERTIES VERSION ${VERSION})
 set_target_properties(${PROJ} PROPERTIES PUBLIC_HEADER ${LIBHEADER})
 
 # Installation of the program
-include(GNUInstallDirs)
 #install(TARGETS ${PROJ} DESTINATION "bin")
 install(TARGETS ${PROJ} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
         PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
