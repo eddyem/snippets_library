@@ -25,6 +25,25 @@
 #include "usefull_macros.h"
 
 /**
+ * @brief growbuf - increase size of `buf` to `need`
+ * @param buf (io)    - buffer to increase
+ * @param buflen (io) - its lenght
+ * @param need        - new length
+ * @return pointer to reallocated `buf`
+ */
+static char *growbuf(char **buf, size_t *buflen, size_t need){
+    size_t nb = *buflen;
+    if(need <= nb) return *buf;
+    while(nb < need) nb += BUFSIZ;
+    DBG("Realloc buffer from %zd to %zd (real: %zd)", *buflen, need, nb);
+    char *p = realloc(*buf, nb);
+    if(!p) ERR("realloc()");
+    *buf = p; *buflen = nb;
+    return *buf;
+}
+
+
+/**
  * @brief sl_remove_quotes - remove all outern quotes - starting and trailng " and '
  * @param (io) string to modify (if quotes found rest of string will be moved to head, tail will be zeroed)
  * @return amount of quotation pair found
@@ -88,7 +107,8 @@ int sl_get_keyval(const char *pair, char key[SL_KEY_LEN], char value[SL_VAL_LEN]
     for(; kend < eq && !isspace(*kend); ++kend);
     size_t l = SL_KEY_LEN - 1;
     if(l > (size_t)(kend - kstart)) l = kend - kstart;
-    else if(l < (size_t)(kend - kstart)) WARNX(_("sl_get_keyval(): key would be trunkated to %d symbols"), l);
+    else if(l < (size_t)(kend - kstart))
+        WARNX(_("sl_get_keyval(): key trunkated to %zd symbols"), l);
     //DBG("kend=%c, kstart=%c, l=%zd", *kend, *kstart, l);
     strncpy(key, kstart, l);
     key[l] = 0;
@@ -115,6 +135,7 @@ static int read_key(FILE *file, char key[SL_KEY_LEN], char value[SL_VAL_LEN]){
 
 // print option value
 static size_t pr_val(sl_argtype_e type, void *argptr, char **buffer, size_t *buflen, size_t pos){
+    if(!argptr) return 0;
     size_t maxlen = *buflen - pos - 1;
     char *buf = *buffer + pos;
     switch(type){
@@ -132,22 +153,14 @@ static size_t pr_val(sl_argtype_e type, void *argptr, char **buffer, size_t *buf
             DBG("double %g", *(double*) argptr);
             return snprintf(buf, maxlen, "%g", *(double*) argptr);
         case arg_string:
-            if(!argptr || !(*(char**)argptr)){
-                return snprintf(buf, maxlen, "(null)");
-            }else if(!(**(char**)argptr)){
-                return snprintf(buf, maxlen, "(empty)");
-            }
-            char *str = *(char**) argptr;
+            const char *str = NULL;
+            if(argptr) str = *(char* const*) argptr;
+            size_t l = (str) ? strlen(str) : 6;
+            size_t need = pos + l + 3;
+            growbuf(buffer, buflen, need);
+            if(!str) return snprintf(*buffer + pos, *buflen - pos, "(null)");
             DBG("string %s", str);
-            size_t z = strlen(str);
-            while(pos + z > *buflen + 5){
-                *buflen += BUFSIZ;
-                *buffer = realloc(*buffer, *buflen);
-                if(!*buffer) ERRX("realloc()");
-                maxlen += BUFSIZ;
-                buf = *buffer + pos;
-            }
-            return snprintf(buf, maxlen, "\"%s\"", str);
+            return snprintf(*buffer + pos, *buflen - pos, "\"%s\"", str);
         default:
             DBG("function");
             return snprintf(buf, maxlen, "\"(unsupported)\"");
@@ -157,15 +170,12 @@ static size_t pr_val(sl_argtype_e type, void *argptr, char **buffer, size_t *buf
 
 // print one option
 static size_t print_opt(sl_option_t *opt, char **buffer, size_t *buflen, size_t pos){
-    if((ssize_t)*buflen - pos < 3 *(SL_KEY_LEN + SL_VAL_LEN)){
-        *buflen += BUFSIZ;
-        *buffer = realloc(*buffer, *buflen);
-        if(!*buffer) ERR("realloc()");
-    }
-    char *buf = *buffer + pos;
+    growbuf(buffer, buflen, pos + 2*(SL_KEY_LEN + SL_VAL_LEN) + 8);
     size_t l = 0, maxlen = *buflen - pos - 1;
-    size_t got = snprintf(buf, maxlen, "%s = ", opt->name);
-    l = got; maxlen -= got; buf += got;
+    char *buf = *buffer + pos;
+
+    size_t got = snprintf(buf, maxlen, "%s = ", opt->name ? opt->name : "");
+    l = got; buf += got; maxlen -= got;
     if(opt->flag){
         DBG("got flag '%d'", *opt->flag);
         l += snprintf(buf, maxlen, "%d\n", *opt->flag);
@@ -201,19 +211,6 @@ char *sl_print_opts(sl_option_t *opt, int showall){
             sl_option_t tmpopt = *opt;
             DBG("type: %d", tmpopt.type);
             if(!opt->argptr){ DBG("No pointer to array!"); continue; }
-#if 0
-            void ***pp = (void***)opt->argptr;
-            if(!*(char***)pp){ DBG("Array is empty"); continue; }
-            while(**pp){
-                if(opt->type == arg_string){
-                    DBG("str");
-                    tmpopt.argptr = *pp; // string is pointer to pointer!
-                }else tmpopt.argptr = **pp;
-                if(!tmpopt.argptr){ DBG("null"); break; }
-                l += print_opt(&tmpopt, &buf, &L, l);
-                ++(*pp);
-            }
-#endif
             void **pp = *(void***)opt->argptr;
             if(!(char**)pp){ DBG("Array is empty"); continue; }
             while(*pp){
@@ -242,7 +239,7 @@ int sl_conf_readopts(const char *filename, sl_option_t *options){
     if(!filename || !options) return 0;
     FILE *f = fopen(filename, "r");
     if(!f){
-        WARN(_("Can't open %s"), filename);
+        WARN(_("Can't open '%s'"), filename);
         return 0;
     }
     int argc = 1;

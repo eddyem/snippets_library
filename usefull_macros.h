@@ -21,19 +21,19 @@
 
 #pragma once
 
-#include <stdio.h>
-#include <asm-generic/termbits.h>
-
 #include <errno.h>          // errno
 #include <netdb.h>          // struct addrinfo
+#include <netinet/in.h>     // INET_ADDRSTRLEN
 #include <pthread.h>
 #include <stdlib.h>         // alloc, free
+#include <stdint.h>
+#include <stdio.h>
 #include <sys/types.h>      // pid_t
 #include <unistd.h>         // pid_t
 // just for different purposes
 #include <limits.h>
 #include <math.h> // inf/isinf
-#include <stdint.h>
+
 
 #if defined GETTEXT
 /*

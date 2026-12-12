@@ -67,6 +67,8 @@ set(PO_FILE ${LCPATH}/messages.po)
 set(MO_FILE ${LCPATH}/LC_MESSAGES/${PROJ}.mo)
 set(RU_FILE ${LCPATH}/ru.po)
 
+add_compile_definitions(_GNU_SOURCE _DEFAULT_SOURCE)
+
 # exe file
 #add_executable(${PROJ} ${SOURCES})
 # library
@@ -122,7 +124,8 @@ if(NOT DEFINED NOGETTEXT)
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
             COMMAND ${GETTEXT_XGETTEXT_EXECUTABLE} --from-code=koi8-r ${SOURCES} -c -k_ -kN_ -o ${PO_FILE}
             COMMAND sed -i 's/charset=.*\\\\n/charset=koi8-r\\\\n/' ${PO_FILE}
-            COMMAND iconv -f utf8 -t koi8-r  ${PO_FILE}
+            COMMAND iconv -f utf8 -t koi8-r  ${PO_FILE} -o tmppofile
+            COMMAND mv tmppofile ${PO_FILE}
             DEPENDS ${SOURCES}
         )
         # we need this to prevent ru.po & .mo from deleting by make clean

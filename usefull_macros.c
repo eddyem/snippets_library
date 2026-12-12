@@ -19,6 +19,7 @@
  * MA 02110-1301, USA.
  */
 
+#include <linux/termios.h>
 #include <ctype.h> // isspace
 #include <err.h>
 #include <fcntl.h>
@@ -213,7 +214,10 @@ long sl_random_seed(){
  * @return system available physical memory
  */
 uint64_t sl_mem_avail(){
-    return sysconf(_SC_AVPHYS_PAGES) * (uint64_t) sysconf(_SC_PAGE_SIZE);
+    long pages = sysconf(_SC_AVPHYS_PAGES);
+    long psz   = sysconf(_SC_PAGE_SIZE);
+    if(pages < 0 || psz <= 0) return 0;
+    return (uint64_t)pages * (uint64_t)psz;
 }
 
 
@@ -228,9 +232,9 @@ uint64_t sl_mem_avail(){
  * @return pointer to allocated memory area
  */
 void *sl_alloc(size_t N, size_t S){
+    if(N == 0 || S == 0){ N = 1; S = 1; }
     void *p = calloc(N, S);
-    if(!p) ERR("malloc");
-    //assert(p);
+    if(!p) ERR("calloc(%zu x %zu)", N, S);
     return p;
 }
 
@@ -252,12 +256,17 @@ sl_mmapbuf_t *sl_mmap(char *filename){
         WARN(_("Can't open %s for reading"), filename);
         return NULL;
     }
-    if(fstat (fd, &statbuf) < 0){
-        WARN(_("Can't stat %s"), filename);
+    if(fstat(fd, &statbuf) < 0){
+        WARN(_("Can't stat() %s"), filename);
         close(fd);
         return NULL;
     }
     Mlen = statbuf.st_size;
+    if(Mlen == 0){
+        WARNX(_("File %s is empty"), filename);
+        close(fd);
+        return NULL;
+    }
     if((ptr = mmap (0, Mlen, PROT_READ, MAP_PRIVATE, fd, 0)) == MAP_FAILED){
         WARN(_("Mmap error for input"));
         close(fd);
@@ -275,8 +284,9 @@ sl_mmapbuf_t *sl_mmap(char *filename){
  * @param b (i) - mmap'ed buffer
  */
 void sl_munmap(sl_mmapbuf_t *b){
-    if(munmap(b->data, b->len)){
-        ERR(_("Can't munmap"));
+    if(!b) return;
+    if(b->data && munmap(b->data, b->len)){
+        WARN(_("Can't munmap"));
     }
     FREE(b);
 }
@@ -296,7 +306,9 @@ char *sl_omitspaces(const char *v){
 // the same as sl_omitspaces, but return (last non-space char + 1) in string or its first char
 char *sl_omitspacesr(const char *v){
     if(!v) return NULL;
-    char *eol = (char*)v + strlen(v) - 1;
+    size_t l = strlen(v);
+    if(l == 0) return (char*)v;
+    char *eol = (char*)v + l - 1;
     while(eol > v && isspace(*eol)) --eol;
     if(eol == v && isspace(*eol)) return eol;
     return eol + 1;
@@ -420,29 +432,23 @@ int sl_str2i(int *num, const char *str){
 /**
  * @brief sl_canread - run select() for given fd
  * @param fd - file descriptor
- * @return -1 if EINTR, 0 if none, 1 if ready to read
+ * @return -1 if error, 1 if ready to read, 0 if none
  */
 int sl_canread(int fd){
     if(fd < 0) return -1;
-    fd_set fds;
-    struct timeval timeout;
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 100;
-    FD_ZERO(&fds);
-    FD_SET(fd, &fds);
     do{
+        fd_set fds;
+        struct timeval timeout = {.tv_sec = 0, .tv_usec = 100};
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
         int rc = select(fd+1, &fds, NULL, NULL, &timeout);
         if(rc < 0){
-            if(errno != EINTR){
-                WARN("select()");
-                return -1;
-            }
-            continue;
+            if(errno == EINTR) continue;
+            WARN("select()");
+            return -1;
         }
-        break;
+        return FD_ISSET(fd, &fds) ? 1 : 0;
     }while(1);
-    if(FD_ISSET(fd, &fds)) return 1;
-    return 0;
 }
 
 /**
@@ -451,29 +457,20 @@ int sl_canread(int fd){
  * @return -1 in case of error, 0 if none, 1 if ready to write without blocking
  */
 int sl_canwrite(int fd){
-    fd_set fds;
-    struct timeval timeout;
     if(fd < 0) return -1;
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 100;
-    FD_ZERO(&fds);
-    FD_SET(fd, &fds);
-    //DBG("try ability of written to %d", fd);
     do{
+        fd_set fds;
+        struct timeval timeout = {.tv_sec = 0, .tv_usec = 100};
+        FD_ZERO(&fds);
+        FD_SET(fd, &fds);
         int rc = select(fd+1, NULL, &fds, NULL, &timeout);
         if(rc < 0){
-            DBG("-1");
-            if(errno != EINTR){
-                LOGWARN("select()");
-                WARN("select()");
-                return -1;
-            }
-            continue;
+            if(errno == EINTR) continue;
+            WARN("select()");
+            return -1;
         }
-        break;
+        return FD_ISSET(fd, &fds) ? 1 : 0;
     }while(1);
-    if(FD_ISSET(fd, &fds)) return 1;
-    return 0;
 }
 
 /******************************************************************************\
@@ -532,14 +529,11 @@ int sl_putlogt(int timest, sl_log_t *log, sl_loglevel_e lvl, const char *fmt, ..
     double t0 = sl_dtime();
     int locked = 0;
     while(sl_dtime() - t0 < 0.1){ // timeout for 0.1s
-        if(-1 == flock(lfd, LOCK_EX | LOCK_NB)){
-            usleep(1000);
-            continue;
-        }
-        locked = 1;
-        break;
+        if(0 == flock(lfd, LOCK_EX | LOCK_NB)){ locked = 1; break; }
+        usleep(1000);
     }
-    if(!locked) return 0; // can't lock
+    if(!locked){ WARNX(_("Can't lock log %s"), log->logpath); fclose(logfd); return 0; }
+
     if(log->addprefix){
         const char *p;
         switch(lvl){
@@ -561,23 +555,23 @@ int sl_putlogt(int timest, sl_log_t *log, sl_loglevel_e lvl, const char *fmt, ..
         if(p) i += fprintf(logfd, "%s\t", p);
     }
     if(timest){
-        char strtm[128];
+        char strtm[64];
         time_t t = time(NULL);
         struct tm *curtm = localtime(&t);
-        if(curtm){
-            strftime(strtm, 128, "%Y/%m/%d-%H:%M:%S", curtm);
-            i = fprintf(logfd, "%s", strtm);
-        }else i = fprintf(logfd, "[localtime() error]");
+        if(curtm && strftime(strtm, sizeof(strtm)-1, "%Y/%m/%d-%H:%M:%S", curtm))
+            i += fprintf(logfd, "%s", strtm);
+        else
+            i += fprintf(logfd, "[localtime() error]");
     }
     i += fprintf(logfd, "\t");
     va_list ar;
     va_start(ar, fmt);
     i += vfprintf(logfd, fmt, ar);
     va_end(ar);
-    fseek(logfd, -1, SEEK_CUR);
-    char c;
-    ssize_t r = fread(&c, 1, 1, logfd);
-    if(1 == r){ // add '\n' if there was no newline
+    fflush(logfd);
+    long cur = ftell(logfd);
+    if(cur > 0 && fseek(logfd, cur-1, SEEK_SET) == 0){
+        int c = fgetc(logfd);
         if(c != '\n') i += fprintf(logfd, "\n");
     }
     flock(lfd, LOCK_UN);

@@ -33,27 +33,28 @@
 // check `val` field: if it's <33 || >127 - it's just ordered number, not short option
 #define CHKOPTVAL(Oval)        ((Oval) > 32 && (Oval) < 128)
 
-const char *helpstring = NULL; // will be inited later, can't init with gettext on this stage
+static char *helpstring = NULL; // will be inited later, can't init with gettext on this stage
 
 /**
  * @brief sl_helpstring - change standard help header
  * @param str (i) - new format (MAY consist ONE "%s" for progname)
  */
 void sl_helpstring(char *s){
+    FREE(helpstring);
+    if(!s) return;
+    DBG("User wants '%s'", s);
     int pcount = 0, scount = 0;
-    char *str = s;
-    // check `helpstring` and set it to default in case of error
-    for(; pcount < 2; str += 2){
-        if(!(str = strchr(str, '%'))) break; // no more percents
-        if(str[1] != '%') ++pcount; // increment '%' counter if it isn't "%%"
-        else if(str[1] == 0) break; // end of line
-        else continue;
-        if(str[1] == 's') scount++; // increment "%s" counter
-    };
-    if(pcount > 1 || pcount != scount){ // amount of pcount and/or scount wrong
-        ERRX(_("Wrong helpstring!"));
+    for(const char *p = s; *p; ++p){
+        if(*p != '%') continue;
+        if(p[1] == '%'){ ++p; continue; } // escaped '%', p += 2
+        ++pcount;
+        if(p[1] == 's') ++scount;
     }
-    helpstring = s;
+    if(pcount != 1 || scount != 1){
+        WARNX(_("Wrong helpstring! Need one %%s for progname."));
+        s = NULL;
+    }
+    helpstring = strdup(s);
 }
 
 /**
@@ -171,6 +172,7 @@ static int get_optind(const char *key, int opt, sl_option_t *options, void (*hel
  * @return pointer to new (next) value
  */
 void *get_aptr(void *paptr, sl_argtype_e type){
+    if(!paptr) ERRX("get_aptr(): NULL argptr");
     int i = 1;
     void **aptr = *((void***)paptr);
     if(aptr){ // there's something in array
@@ -202,8 +204,9 @@ void *get_aptr(void *paptr, sl_argtype_e type){
             sz = sizeof(argfn *);
         break;*/
     }
-    aptr = realloc(aptr, (i + 1) * sizeof(void*));
-    if(!aptr) ERR("realloc()");
+    void **tmp = realloc(aptr, (i + 1) * sizeof(void*));
+    if(!tmp) ERR("realloc()");                   /* keep old pointer on failure */
+    aptr = tmp;
     *((void***)paptr) = aptr;
     aptr[i] = NULL;
     if(sz){
@@ -387,20 +390,19 @@ void sl_parseargs(int *argc, char ***argv, sl_option_t *options){
  */
 static int argsort(const void *a1, const void *a2){
     const sl_option_t *o1 = (sl_option_t*)a1, *o2 = (sl_option_t*)a2;
-    const char *l1 = o1->name, *l2 = o2->name;
     int s1 = o1->val, s2 = o2->val;
-    int chk1 = CHKOPTVAL(s1), chk2 = CHKOPTVAL(s2);
-    int *f1 = o1->flag, *f2 = o2->flag;
-    // check if both options has short arg
-    if(f1 == NULL && f2 == NULL && chk1 && chk2){ // both have short arg
-        return (s1 - s2);
-    }else if((f1 != NULL || !chk1) && (f2 != NULL || !chk2)){ // both don't have short arg - sort by long
-        assert(l1); assert(l2); // no way to omit long option if short is absent
-        return strcmp(l1, l2);
-    }else{ // only one have short arg -- return it
-        if(f2 || !chk2) return -1; // a1 have short - it is 'lesser'
-        else return 1;
+    int chk1 = (o1->flag == NULL) && CHKOPTVAL(s1);
+    int chk2 = (o2->flag == NULL) && CHKOPTVAL(s2);
+
+    if(chk1 && chk2) return (s1 > s2) - (s1 < s2);
+    if(!chk1 && !chk2){
+        const char *l1 = o1->name ? o1->name : "";
+        const char *l2 = o2->name ? o2->name : "";
+        int r = strcmp(l1, l2);
+        return (r > 0) - (r < 0);
     }
+
+    return chk1 ? -1 : 1;
 }
 
 // print one string of help
@@ -446,6 +448,7 @@ void sl_showhelp(int oindex, sl_option_t *options){
     sl_option_t *opts = options;
     assert(opts);
     assert(opts[0].help); // check whether there is at least one options
+
     // count amount of options
     int N; for(N = 0; opts->help; ++N, ++opts);
     if(N == 0) exit(-2);
@@ -455,6 +458,7 @@ void sl_showhelp(int oindex, sl_option_t *options){
         pr_helpstring(&options[oindex], buf, 0, bufsz);
         exit(-1);
     }
+
     // header, by default is just "progname\n"
     printf("\n");
     if(!helpstring) helpstring = _("Usage: %s [arguments]\n");
@@ -470,12 +474,14 @@ void sl_showhelp(int oindex, sl_option_t *options){
         if(max_opt_len < L) max_opt_len = L;
     }
     max_opt_len += 14; // format: '-S, --long[=arg]' - get addition 13 symbols
+
     // Now print all help (sorted)
-    qsort(options, N, sizeof(sl_option_t), argsort);
-    do{
-        pr_helpstring(options++, buf, max_opt_len, bufsz);
-    }while(--N);
-    printf("\n\n");
+    sl_option_t *tmp = MALLOC(sl_option_t, N);
+    memcpy(tmp, options, N * sizeof(sl_option_t));
+    qsort(tmp, N, sizeof(sl_option_t), argsort);
+    for(int i = 0; i < N; ++i)
+        pr_helpstring(&tmp[i], buf, max_opt_len, bufsz);
+    FREE(tmp);
     exit(-1);
 }
 

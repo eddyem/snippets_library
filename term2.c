@@ -16,8 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <unistd.h>         // tcsetattr, close, read, write
 #include <fcntl.h>          // read
+#include <linux/termios.h>
 #include <stdio.h>          // printf, getchar, fopen, perror
 #include <stdlib.h>         // exit, realloc
 #include <string.h>         // memcpy

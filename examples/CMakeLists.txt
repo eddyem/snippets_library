@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 4.0)
 project(examples)
 
+add_compile_definitions(_GNU_SOURCE _DEFAULT_SOURCE)
+
 # common includes & library
 #include_directories(../)
 #link_libraries(usefull_macros)

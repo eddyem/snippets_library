@@ -25,7 +25,8 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/ioctl.h>
-#include <sys/un.h>  // unix socket
+#include <sys/socket.h> // MSG_NOSIGNAL, sockaddr
+#include <sys/un.h>     // unix socket
 #include <unistd.h>
 
 #include "usefull_macros.h"

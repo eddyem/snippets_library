@@ -59,8 +59,11 @@ static sl_option_t cmdlnopts[] = {
     {"longonly",NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo0),       _("only long arg 0 (int)")},
     // for short-only options long option can be NULL
     {NULL,      NEED_ARG,   NULL,   '0',    arg_string, APTR(&G.so1),       _("only short arg 1 (string)")},
-    // if you change `arg_int` to `arg_none`, value will be incremented each `-h`
-    {"help",    NO_ARGS,    NULL,   'h',    arg_int,    APTR(&help),        _("show this help")},
+    // long-only option that puts 1 to variable `help`
+    {"help",    NO_ARGS,    &help,   1,    arg_none,   NULL,                _("show this help")},
+    // if you change `arg_int` to `arg_none`, value will be incremented each `-#`
+    // also remember: '?' is error for getopt_long, so don't use such arg only if you don't want to get help
+    {NULL,      NO_ARGS,    NULL,   '#',    arg_int,    APTR(&help),        _("show this help")},
     {"device",  NEED_ARG,   NULL,   'd',    arg_string, APTR(&G.device),    _("serial device name")},
     // for short-only options long option can also be an empty string
     {"",        NEED_ARG,   NULL,   '1',    arg_string, APTR(&G.so2),       _("only short arg 2 (string)")},
@@ -73,7 +76,7 @@ static sl_option_t cmdlnopts[] = {
     {"Int",     MULT_PAR,   NULL,   'I',    arg_int,    APTR(&G.intarr),    _("integer parameter")},
     {"Dbl",     MULT_PAR,   NULL,   'D',    arg_double, APTR(&G.dblarr),    _("double parameter")},
     {"Str",     MULT_PAR,   NULL,   'S',    arg_string, APTR(&G.strarr),    _("string parameter")},
-    {"long1",     NEED_ARG,   NULL,   0,    arg_int,    APTR(&G.lo1),       _("only long arg 1 (int)")},
+    {"long1",   NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo1),       _("only long arg 1 (int)")},
     end_option
 };
 
@@ -88,11 +91,8 @@ glob_pars *parse_args(int argc, char **argv){
     int i;
     void *ptr;
     ptr = memcpy(&G, &Gdefault, sizeof(G)); assert(ptr);
-    size_t hlen = 1024;
-    static char helpstring[1024], *hptr = helpstring;
-    snprintf(hptr, hlen, "Usage: %%s [args]\n\n\tWhere args are:\n");
-    // format of help: "Usage: progname [args]\n"
-    sl_helpstring(helpstring);
+    // you can print '%' escaping it:
+    sl_helpstring("Usage: %s [%%args%%]\n\tWhere args are:\n");
     // parse arguments
     sl_parseargs(&argc, &argv, cmdlnopts);
     if(help) sl_showhelp(-1, cmdlnopts);

@@ -62,6 +62,22 @@ static sl_option_t confopts[] = {
     end_option
 };
 
+static void cleararr(parameters *P){
+    if(!P) return;
+    if(P->dp){
+        DBG("Clear double array");
+        double **p = P->dp;
+        while(*p){ FREE(*p); ++p; }
+        FREE(P->dp);
+    }
+    if(P->sp){
+        DBG("Clear string array");
+        char **s = P->sp;
+        while(*s){ FREE(*s); ++s; }
+        FREE(P->sp);
+    }
+}
+
 int main(int argc, char **argv){
     sl_init();
     G = parini;
@@ -97,10 +113,11 @@ int main(int argc, char **argv){
     char *buf = sl_print_opts(cmdlnopts, TRUE);
     printf("%s\n", buf);
     FREE(buf); // don't forget to `free` this buffer
+    cleararr(&G);
+
     if(G.confname){
         const char *confname = G.confname;
         G = parini;
-        printf("now v=%d\n", G.verbose);
         int o = sl_conf_readopts(confname, confopts);
         if(o > 0){
             printf("got %d options in '%s'\n", o, confname);
@@ -108,20 +125,10 @@ int main(int argc, char **argv){
             buf = sl_print_opts(confopts, TRUE);
             printf("%s\n", buf);
             FREE(buf);
-        }
+        }else return 1;
+        printf("now v=%d\n", G.verbose);
         // if we want to re-read conffile many times over program runs, don't forget to `free` old arrays like this:
-        if(G.dp){
-            DBG("Clear double array");
-            double **p = G.dp;
-            while(*p){ FREE(*p); ++p; }
-            FREE(G.dp);
-        }
-        if(G.sp){
-            DBG("Clear string array %s", *G.sp);
-            char **s = G.sp;
-            while(*s){ FREE(*s); ++s; }
-            FREE(G.sp);
-        }
+        cleararr(&G);
     }
     return 0;
 }
