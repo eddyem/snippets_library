@@ -23,6 +23,9 @@
 #include <ctype.h> // isspace
 #include <err.h>
 #include <fcntl.h>
+#if defined GETTEXT_PACKAGE && defined LOCALEDIR
+#include <libintl.h>
+#endif
 #include <linux/limits.h> // PATH_MAX
 #include <locale.h>
 #include <math.h>         // floor
@@ -333,18 +336,20 @@ void sl_restore_con(){
 
 /**
  * @brief sl_setup_con - setup console to non-canonical noecho mode
+ * @return FALSE if failed
  */
-void sl_setup_con(){
-    if(console_changed) return;
-        ioctl(STDIN_FILENO, TCGETS2, &oldt);
+int sl_setup_con(){
+    if(console_changed) return TRUE;
+    ioctl(STDIN_FILENO, TCGETS2, &oldt);
     newt = oldt;
     newt.c_lflag &= ~(ICANON | ECHO);
         if(ioctl(STDIN_FILENO, TCSETS2, &newt)){
         WARN(_("Can't setup console"));
         ioctl(STDIN_FILENO, TCSETS2, &oldt);
-        signals(1); //quit?
+        return FALSE;
     }
     console_changed = 1;
+    return TRUE;
 }
 
 /**

@@ -37,7 +37,9 @@
  * @param val - maximal clients number
  */
 void sl_sock_changemaxclients(sl_sock_t *sock, int val){
-    if(sock) sock->maxclients = val;
+    if(!sock) return;
+    if(val < 1) val = SL_DEF_MAXCLIENTS;
+    sock->maxclients = val;
 }
 int sl_sock_getmaxclients(sl_sock_t *sock){
     if(sock) return sock->maxclients;
@@ -95,6 +97,10 @@ void sl_sock_delete(sl_sock_t **sock){
     }
     DBG("close fd=%d", ptr->fd);
     if(ptr->fd > -1) close(ptr->fd);
+    if(ptr->type == SOCKT_UNIX && ptr->node && *ptr->node){
+        DBG("unlink '%s'", ptr->node);
+        unlink(ptr->node);
+    }
     DBG("delete ring buffer");
     sl_RB_delete(&ptr->buffer);
     DBG("free addrinfo");
@@ -159,7 +165,7 @@ errex:
  * @param len - its length
  * @return N of sends or -1 if no server process running
  */
-int sl_sock_sendall(sl_sock_t *sock, uint8_t *data, size_t len){
+int sl_sock_sendall(sl_sock_t *sock, const uint8_t *data, size_t len){
     FNAME();
     if(!sock || !sock->clients) return -1;
     int nsent = 0;
@@ -384,9 +390,11 @@ static sl_sock_hresult_e msgparser(sl_sock_t *client, char *str){
         DBG("LL=%lld, len=%d", LL, keylen);
         if(eptr != numstart && LL >= 0 && LL <= INT_MAX){
             int parno = (int)LL;
+            DBG("parno: %d; key: %s", parno, key);
             for(sl_sock_hitem_t *h = client->handlers; h->handler; ++h){
+                if(!h->key) continue;
                 if(keylen != (int)strlen(h->key)) continue; // don't compare strings different by length
-                if(!h->key || strncmp(h->key, key, keylen)) continue; // now search only in first `keylen` bytes
+                if(strncmp(h->key, key, keylen)) continue; // now search only in first `keylen` bytes
                 DBG("found %s", h->key);
                 if(h->data){
                     sl_sock_keyno_t *kn = (sl_sock_keyno_t*)h->data;
@@ -438,10 +446,7 @@ static void *serverthread(void _U_ *d){
         goto errex;
     }
     int sockfd = s->fd;
-    if(listen(sockfd, s->maxclients) == -1){
-        WARN("listen");
-        goto errex;
-    }
+
     DBG("Start server handlers thread");
     int nfd = 1; // only one socket @start
     struct pollfd *poll_set = MALLOC(struct pollfd, s->maxclients+1);
@@ -478,6 +483,7 @@ static void *serverthread(void _U_ *d){
         DBG("close fd %d", c->fd);
         c->connected = 0;
         close(c->fd);
+        c->fd = -1;
         c->outplen = 0;
         c->lineno = 0;
         c->gotemptyline = 0;
@@ -627,13 +633,20 @@ static void *serverthread(void _U_ *d){
     for(int i = s->maxclients; i > 0; --i){
         DBG("Clear %dth client data", i);
         sl_sock_t *c = clients[i];
-        if(c->fd > -1) close(c->fd);
-        if(c->buffer) sl_RB_delete(&c->buffer);
-        FREE(c->addrinfo->ai_addr);
-        FREE(c->addrinfo);
-        FREE(c->node);
-        FREE(c->service);
-        FREE(c);
+        if(c){
+            if(c->fd > -1){
+                close(c->fd);
+                c->fd = -1;
+            }
+            if(c->buffer) sl_RB_delete(&c->buffer);
+            if(c->addrinfo){
+                FREE(c->addrinfo->ai_addr);
+                FREE(c->addrinfo);
+            }
+            FREE(c->node);
+            FREE(c->service);
+            FREE(c);
+        }
     }
     FREE(clients);
     s->clients = NULL;
@@ -698,24 +711,33 @@ int sl_sock_open(sl_socktype_e type, const char *path, int isserver, int ai_sock
     if(!path || type >= SOCKT_AMOUNT) return -1;
     if(ai_socktype < 1) ai_socktype = SOCK_STREAM;
     int sock = -1;
-    struct addrinfo ai = {0}, *res = &ai;
+    struct addrinfo ai = {0}, *res = NULL;
     struct sockaddr_un unaddr = {0};
     ai.ai_socktype = ai_socktype;
     switch(type){
     case SOCKT_UNIX:
     {
         DBG("SOCKT_UNIX");
-        char *str = convunsname(path, &ai.ai_addrlen);
-        DBG("path+1: %s", str+1);
+        socklen_t nlen = 0;
+        char *str = convunsname(path, &nlen);
         if(!str) return -1;
+        DBG("path+1: %s", str+1);
+        if(nlen > (socklen_t)sizeof(unaddr.sun_path)){
+            FREE(str);
+            WARNX(_("UNIX socket path too long: %s"), path);
+            return -1;
+        }
         if(*str){ // not a virtual socket
+            DBG("FS socket '%s' -> try to unlink old", str);
             if(access(str, F_OK) == 0) unlink(str); // unlink existant named socket for bind()
         }
         unaddr.sun_family = AF_UNIX;
+        ai.ai_addrlen = nlen;
         ai.ai_addr = (struct sockaddr*) &unaddr;
         memcpy(unaddr.sun_path, str, UNIX_SOCK_PATH_MAX);
         FREE(str); // don't forget!
         ai.ai_family = AF_UNIX;
+        res = &ai;
         //ai.ai_socktype = SOCK_SEQPACKET;
     }
         break;
@@ -736,6 +758,7 @@ int sl_sock_open(sl_socktype_e type, const char *path, int isserver, int ai_sock
         int e = getaddrinfo(node, service, &ai, &res);
         if(e){
             WARNX("getaddrinfo(): %s", gai_strerror(e));
+            if(res) freeaddrinfo(res);
             return -1;
         }
         FREE(node);
@@ -775,7 +798,7 @@ int sl_sock_open(sl_socktype_e type, const char *path, int isserver, int ai_sock
         }
         break;
     }
-    if(type != SOCKT_UNIX) freeaddrinfo(res); // don't forget to free memory allocated with getaddrinfo
+    if(type != SOCKT_UNIX && res) freeaddrinfo(res); // don't forget to free memory allocated with getaddrinfo
     return sock;
 }
 
@@ -796,7 +819,8 @@ static sl_sock_t *sl_sock_run(sl_socktype_e type, const char *path, sl_sock_hite
     if(sock < 0) return NULL;
     sl_sock_t *s = MALLOC(sl_sock_t, 1);
     s->type = type;
-    s->fd = -1;
+    s->fd = sock;
+    s->rthread = 0;
     s->maxclients = SL_DEF_MAXCLIENTS;
     s->handlers = handlers;
     s->buffer = sl_RB_new(bufsiz);
@@ -811,6 +835,7 @@ static sl_sock_t *sl_sock_run(sl_socktype_e type, const char *path, sl_sock_hite
         }
         DBG("socket->node=%s", s->node);
     }
+
     // now try to open socket
     if(type != SOCKT_UNIX){
         DBG("try to get addrinfo for node '%s' and service '%s'", s->node, s->service);
@@ -827,20 +852,26 @@ static sl_sock_t *sl_sock_run(sl_socktype_e type, const char *path, sl_sock_hite
         }
         DBG("---> node '%s', service '%s'", s->node, s->service);
     }
-    s->fd = sock;
+
     pthread_mutex_init(&s->mutex, NULL);
     DBG("s->fd=%d, node=%s, service=%s", s->fd, s->node, s->service);
     int r = -1;
     s->connected = TRUE; // thread can exit just started if connected == FALSE
     if(isserver){
-        if(s->handlers || s->defmsg_handler)
-            r = pthread_create(&s->rthread, NULL, serverthread, (void*)s);
-        else r = 0;
+        if(listen(s->fd, s->maxclients) == -1){
+            WARN("listen");
+        }else{
+            if(s->handlers || s->defmsg_handler)
+                r = pthread_create(&s->rthread, NULL, serverthread, (void*)s);
+            else r = 0;
+        }
     }else{
         r = pthread_create(&s->rthread, NULL, clientrbthread, (void*)s);
     }
     if(r){
         WARN("pthread_create()");
+        s->rthread = 0;
+        s->connected = FALSE;
         sl_sock_delete(&s);
     }else{
         DBG("fd=%d CONNECTED", s->fd);
@@ -874,6 +905,20 @@ sl_sock_t *sl_sock_run_server(sl_socktype_e type, const char *path, int bufsiz, 
     return s;
 }
 
+// return FALSE in case of error; TRUE if all OK
+static int wait_canwrite(sl_sock_t *socket){
+    if(!socket) return FALSE;
+    int errcnt = 0;
+    while(socket && socket->connected){
+        int cw = sl_canwrite(socket->fd);
+        if(cw == -1 && ++errcnt > 5) return FALSE; // errors: disconnected?
+        else if(cw == 1) break;
+        usleep(1000);
+    }
+    if(!socket || !socket->connected) return FALSE;
+    return TRUE;
+}
+
 /**
  * @brief sl_sock_sendbinmessage - send binary data
  * @param socket - socket
@@ -895,14 +940,7 @@ ssize_t sl_sock_sendbinmessage(sl_sock_t *socket, const uint8_t *msg, size_t l){
         return l;
     }
     DBG("send to fd=%d message with len=%zd (%s)", socket->fd, l, msg);
-    int errcnt = 0;
-    while(socket && socket->connected){
-        int cw = sl_canwrite(socket->fd);
-        if(cw == -1 && ++errcnt > 5) return -1; // errors: disconnected?
-        else if(cw == 1) break;
-        usleep(1000);
-    }
-    if(!socket || !socket->connected) return -1;
+    if(!wait_canwrite(socket)) return -1;
     DBG("lock");
     pthread_mutex_lock(&socket->mutex);
     DBG("SEND");
@@ -938,8 +976,7 @@ ssize_t sl_sock_sendstrmessage(sl_sock_t *socket, const char *msg){
  * @return -1 in case of error, 1 if all OK
  */
 ssize_t sl_sock_sendbyte(sl_sock_t *socket, uint8_t byte){
-    while(socket && socket->connected && !sl_canwrite(socket->fd));
-    if(!socket || !socket->connected) return -1;
+    if(!socket || !wait_canwrite(socket)) return -1;
     if(socket->sockmethod != SOCKM_RAW){ // just fill buffer while socket isn't marked as "RAW"
         DBG("Put to buffer: _%c_", (char)byte);
         int ret = 0;
@@ -984,7 +1021,7 @@ sl_sock_hresult_e sl_sock_inthandler(sl_sock_t *client, sl_sock_hitem_t *hitem, 
     }
     long long x;
     if(!sl_str2ll(&x, str)) return RESULT_BADVAL;
-    if(x < INT64_MIN || x > INT64_MAX) return RESULT_BADVAL;
+    // if(x < INT64_MIN || x > INT64_MAX) return RESULT_BADVAL; // long long === int64_t
     i->val = (int64_t)x;
     i->timestamp = sl_dtime();
     return RESULT_OK;

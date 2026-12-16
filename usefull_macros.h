@@ -82,8 +82,8 @@
 // global error
 extern int globErr;
 void WEAK signals(int sig);
-#define ERR(...) do{globErr=errno; _WARN(__VA_ARGS__); signals(9);}while(0)
-#define ERRX(...) do{globErr=0; _WARN(__VA_ARGS__); signals(9);}while(0)
+#define ERR(...) do{globErr=errno; _WARN(__VA_ARGS__); exit(1);}while(0)
+#define ERRX(...) do{globErr=0; _WARN(__VA_ARGS__); exit(1);}while(0)
 #define WARN(...) do{globErr=errno; _WARN(__VA_ARGS__);}while(0)
 #define WARNX(...) do{globErr=0; _WARN(__VA_ARGS__);}while(0)
 
@@ -139,7 +139,7 @@ void sl_munmap(sl_mmapbuf_t *b);
 
 // console in non-echo mode
 void sl_restore_con();
-void sl_setup_con();
+int sl_setup_con();
 int sl_read_con();
 int sl_getchar();
 
@@ -172,13 +172,14 @@ typedef struct {
     size_t bufsz;           // size of buf
     size_t buflen;          // length of data read into buf
     int exclusive;          // should device be exclusive opened
+    struct timeval tvdefault;// timeout for select()
 } sl_tty_t;
 
 int sl_tty_fdescr(const char *comdev, const char *format, int speed, int exclusive);
 sl_tty_t *sl_tty_new(char *comdev, int speed, size_t bufsz);
 int sl_tty_setformat(sl_tty_t *d, const char *format);
 sl_tty_t *sl_tty_open(sl_tty_t *d, int exclusive);
-int sl_tty_tmout(double usec);
+int sl_tty_tmout(sl_tty_t *d, double usec);
 int sl_tty_read(sl_tty_t *descr);
 int sl_tty_write(int comfd, const char *buff, size_t length);
 void sl_tty_close(sl_tty_t **descr);
@@ -331,6 +332,7 @@ void sl_check4running(char *selfname, char *pidfilename);
 char *sl_getPSname(pid_t pid);
 // daemonize: reopen stdin/out/err as /dev/null, chdir to /, umask(0)
 int sl_daemonize(); // return -1 if failed, 0 on OK
+int sl_daemonize_fork(); // sl_daemonize() with fork()
 
 /******************************************************************************\
                          The original fifo_lifo.h
@@ -528,7 +530,7 @@ ssize_t sl_sock_sendbinmessage(sl_sock_t *socket, const uint8_t *msg, size_t l);
 ssize_t sl_sock_sendbyte(sl_sock_t *socket, uint8_t byte);
 ssize_t sl_sock_sendstrmessage(sl_sock_t *socket, const char *msg);
 ssize_t sl_sock_readline(sl_sock_t *sock, char *str, size_t len);
-int sl_sock_sendall(sl_sock_t *sock, uint8_t *data, size_t len);
+int sl_sock_sendall(sl_sock_t *sock, const uint8_t *data, size_t len);
 
 sl_sock_hresult_e sl_sock_inthandler(sl_sock_t *client, sl_sock_hitem_t *hitem, const char *str);
 sl_sock_hresult_e sl_sock_dblhandler(sl_sock_t *client, sl_sock_hitem_t *hitem, const char *str);
@@ -541,4 +543,4 @@ int sl_cmpchar(const void *p1, const void *p2);
 int sl_cmpint(const void *p1, const void *p2);
 int sl_cmpdouble(const void *p1, const void *p2);
 int sl_cmpstring(const void *p1, const void *p2);
-int sl_cmpstringp(const void *p1, const void *p2);
+//int sl_cmpstringp(const void *p1, const void *p2);

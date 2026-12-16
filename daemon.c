@@ -76,47 +76,55 @@ void WEAK sl_iffound_deflt(pid_t pid){
  */
 void sl_check4running(char _U_ *selfname, char *pidfilename){
     DIR *dir;
-    FILE *pidfile;
-    struct dirent *de;
-    struct stat s_buf;
-    pid_t pid = 0, self;
-    char *name, *myname;
-    self = getpid(); // get self PID
+    pid_t pid = 0, self = getpid(); // get self PID
     if(!(dir = opendir(PROC_BASE))){ // open /proc directory
-        ERR(PROC_BASE);
+        ERR("opendir(%s)", PROC_BASE);
     }
-    if(!(name = sl_getPSname(self))){ // error reading self name
-        ERR(_("Can't read self name"));
-    }
-    myname = strdup(name);
-    if(pidfilename && stat(pidfilename, &s_buf) == 0){ // pidfile exists
-        pidfile = fopen(pidfilename, "r");
-        if(pidfile){
-            if(fscanf(pidfile, "%d", &pid) == 1){ // read PID of (possibly) running process
-                if((name = sl_getPSname(pid)) && strncmp(name, myname, 255) == 0){
-                    sl_iffound_deflt(pid);
-                    exit(1); // run `exit` if user forgot to do it himself
+    char *name = sl_getPSname(self);
+    if(!name) ERR(_("Can't read self name"));
+    char *myname = strdup(name);
+    if(!myname) ERR("strdup(%s)", name);
+
+    int found = 0;
+    if(pidfilename){ // pidfile exists
+        struct stat s_buf;
+        if(stat(pidfilename, &s_buf) == 0){
+            FILE *pidfile = fopen(pidfilename, "r");
+            if(pidfile){
+                if(fscanf(pidfile, "%d", &pid) == 1 && pid > 0){ // read PID of (possibly) running process
+                    if((name = sl_getPSname(pid)) && strncmp(name, myname, 255) == 0)
+                        found = pid;
                 }
+                fclose(pidfile);
             }
-            fclose(pidfile);
         }
     }
     // There is no pidfile or it consists a wrong record
-    while((de = readdir(dir))){ // scan /proc
-        if(!(pid = (pid_t)atoi(de->d_name)) || pid == self) // pass non-PID files and self
-            continue;
-        if((name = sl_getPSname(pid)) && strncmp(name, myname, 255) == 0){
-            sl_iffound_deflt(pid);
-            exit(1);
+    if(!found){
+        struct dirent *de;
+        while((de = readdir(dir))){ // scan /proc
+            char *endp = NULL;
+            long p = strtol(de->d_name, &endp, 10);
+            if(!endp || *endp || p <= 0 || p == (long)getpid()) continue;
+            if((name = sl_getPSname(pid)) && strncmp(name, myname, 255) == 0){
+                found = (int) p;
+                break;
+            }
         }
     }
     closedir(dir);
     free(myname);
+
+    if(found){
+        sl_iffound_deflt(found);
+        exit(1);
+    }
+
     if(pidfilename){
-        pidfile = fopen(pidfilename, "w");
+        FILE *pidfile = fopen(pidfilename, "w");
         if(!pidfile) ERR(_("Can't open PID file"));
-        fprintf(pidfile, "%d\n", self); // write self PID to pidfile
-        fclose(pidfile);
+        fprintf(pidfile, "%d\n", (int)self); // write self PID to pidfile
+        if(fclose(pidfile)) WARN(_("Can't close PID file"));
     }
 }
 
@@ -129,6 +137,7 @@ void sl_check4running(char _U_ *selfname, char *pidfilename){
  * @return non-zero if failed
  */
 int sl_daemonize(){
+    if(setsid() < 0) return -1; // become session leader
     if(chdir("/")) return -1;
     umask(0);
     close(STDIN_FILENO);
@@ -136,10 +145,22 @@ int sl_daemonize(){
     close(STDERR_FILENO);
     int ofd = open("/dev/null", O_RDWR);
     if(ofd < 0) return -1;
-    if(dup2(ofd, STDIN_FILENO) < 0) return -1; // STDIN
-    if(dup2(ofd, STDOUT_FILENO) < 0) return -1; // STDOUT
-    if(dup2(ofd, STDERR_FILENO) < 0) return -1; // STDERR
+    if(dup2(ofd, STDIN_FILENO) < 0) return -1;
+    if(dup2(ofd, STDOUT_FILENO) < 0) return -1;
+    if(dup2(ofd, STDERR_FILENO) < 0) return -1;
     if(ofd > STDERR_FILENO) close(ofd);
     if(SIG_ERR == signal(SIGHUP, SIG_IGN)) return -1;
     return 0;
+}
+
+/**
+ * @brief sl_daemonize_fork - daemonize with fork: never use this function in daemons running by openrc etc.
+ *        Use this function only BEFORE sl_check4running() or PID file would be wrong!
+ * @return -1 if failed, 0 if all OK
+ */
+int sl_daemonize_fork(void){
+    pid_t pid = fork();
+    if(pid < 0) return -1;
+    if(pid > 0) _exit(0);
+    return sl_daemonize();
 }

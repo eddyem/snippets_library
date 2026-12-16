@@ -28,10 +28,8 @@
  * @return pointer to just pused node or NULL in case of error
  */
 sl_list_t *sl_list_push_tail(sl_list_t **lst, void *v){
-    sl_list_t *node;
     if(!lst) return NULL;
-    if((node = MALLOC(sl_list_t, 1)) == NULL)
-        return NULL; // allocation error
+    sl_list_t *node = MALLOC(sl_list_t, 1);
     node->data = v; // insert data
     if(!*lst){
         *lst = node;
@@ -49,10 +47,8 @@ sl_list_t *sl_list_push_tail(sl_list_t **lst, void *v){
  * @return pointer to just pused node
  */
 sl_list_t *sl_list_push(sl_list_t **lst, void *v){
-    sl_list_t *node;
     if(!lst) return NULL;
-    if((node = MALLOC(sl_list_t, 1)) == NULL)
-        return NULL; // allocation error
+    sl_list_t *node = MALLOC(sl_list_t, 1);
     node->data = v; // insert data
     if(!*lst){
         *lst = node;

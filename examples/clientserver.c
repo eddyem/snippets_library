@@ -43,7 +43,7 @@ static sl_option_t cmdlnopts[] = {
     {"help",        NO_ARGS,    NULL,   'h',    arg_int,    APTR(&G.help),      "show this help"},
     {"verbose",     NO_ARGS,    NULL,   'v',    arg_none,   APTR(&G.verbose),   "verbose level (each -v adds 1)"},
     {"logfile",     NEED_ARG,   NULL,   'l',    arg_string, APTR(&G.logfile),   "log file name"},
-    {"node",        NEED_ARG,   NULL,   'n',    arg_string, APTR(&G.node),      "node \"IP\", \"name:IP\" or path (could be \"\\0path\" for anonymous UNIX-socket)"},
+    {"node",        NEED_ARG,   NULL,   'n',    arg_string, APTR(&G.node),      "server's port, \"node:port\" or path (could be \"\\0path\" or \"@path\" for anonymous UNIX-socket)"},
     {"server",      NO_ARGS,    NULL,   's',    arg_int,    APTR(&G.isserver),  "create server"},
     {"unixsock",    NO_ARGS,    NULL,   'u',    arg_int,    APTR(&G.isunix),    "UNIX socket instead of INET"},
     {"maxclients",  NEED_ARG,   NULL,   'm',    arg_int,    APTR(&G.maxclients),"max amount of clients connected to server (default: 2)"},
@@ -105,7 +105,6 @@ static void runclient(sl_sock_t *s){
         tbuf[k] = 0;
         DBG("Your str: _%s_", tbuf);
         if(c == EOF) break;
-        if(k >= BUFSIZ-1) ERRX("Congrats! You caused buffer overflow!");
         if(k){
             DBG("try");
             if(-1 == sl_sock_sendstrmessage(s, tbuf)){
@@ -127,7 +126,7 @@ static uint32_t bitflags = 0;
 static sl_sock_hresult_e dtimeh(sl_sock_t _U_ *client, _U_ sl_sock_hitem_t *item, _U_ const char *req){
     char buf[32];
     snprintf(buf, 31, "UNIXT=%.2f\n", sl_dtime());
-    sl_sock_sendall(s, (uint8_t*)buf, strlen(buf));
+    sl_sock_sendall(s, (const uint8_t*)buf, strlen(buf));
     return RESULT_SILENCE;
 }
 
@@ -228,13 +227,13 @@ int main(int argc, char **argv){
     if(G.isserver){
         //sl_sock_keyno_init(&kph_number); // don't forget to init first or use macro in initialisation
         s = sl_sock_run_server(type, G.node, -1, handlers);
-        DBG("Server started");
-    } else {
+    }else{
         sl_setup_con();
         s = sl_sock_run_client(type, G.node, -1);
         DBG("Client started");
     }
     if(!s) ERRX("Can't create socket and/or run threads");
+    DBG("Server started");
     if(G.isserver){
         sl_sock_changemaxclients(s, G.maxclients);
         sl_sock_maxclhandler(s, toomuch);

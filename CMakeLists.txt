@@ -7,17 +7,16 @@ set(VERSION "${MAJOR_VERSION}.${MID_VERSION}.${MINOR_VERSION}")
 
 project(${PROJ} VERSION ${VERSION} LANGUAGES C)
 
-# default flags
-set(CMAKE_C_FLAGS "$ENV{CFLAGS} -O2 -pedantic-errors")
-set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS}")
-set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS} -Wextra -Wall -Werror ")
+include(GNUInstallDirs)
+
 set(CMAKE_COLOR_MAKEFILE ON)
 
 option(EXAMPLES "Build examples" OFF)
 option(DEBUG "Compile in debug mode" OFF)
+option(NOGETTEXT "Disable gettext support" OFF)
 
 # cmake -DDEBUG=1 -> debugging
-if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(NOT CMAKE_BUILD_TYPE)
     if(DEBUG)
         set(CMAKE_BUILD_TYPE "Debug")
     else()
@@ -26,48 +25,21 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_definitions(-DEBUG)
-    set(CMAKE_VERBOSE_MAKEFILE true)
+    set(CMAKE_VERBOSE_MAKEFILE ON)
     if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
         message("install to ${CMAKE_CURRENT_SOURCE_DIR}/install ")
         set(CMAKE_INSTALL_PREFIX ${CMAKE_CURRENT_SOURCE_DIR}/install)
     endif()
-    set(CMAKE_C_FLAGS ${CMAKE_C_FLAGS_DEBUG})
-else()
-    set(CMAKE_C_FLAGS ${CMAKE_C_FLAGS_RELEASE})
 endif()
 
-message("Build type: ${CMAKE_BUILD_TYPE}")
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
-# here is one of two variants: all .c in directory or .c files in list
-aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR} SOURCES)
+file(GLOB SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
 
-# directory should contain dir locale/ru for gettext translations
-set(LCPATH ${CMAKE_SOURCE_DIR}/locale/ru)
-if(NOT DEFINED LOCALEDIR)
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        set(LOCALEDIR ${CMAKE_CURRENT_SOURCE_DIR}/locale)
-    else()
-        set(LOCALEDIR ${CMAKE_INSTALL_PREFIX}/share/locale)
-    endif()
-endif()
-
-###### pkgconfig ######
-# pkg-config modules (for pkg-check-modules)
-#set(MODULES cfitsio fftw3)
-# find packages:
-#find_package(PkgConfig REQUIRED)
-#pkg_check_modules(${PROJ} REQUIRED ${MODULES})
-
-###### additional flags ######
-#list(APPEND ${PROJ}_LIBRARIES "-lfftw3_threads")
-
-# gettext files
-set(PO_FILE ${LCPATH}/messages.po)
-set(MO_FILE ${LCPATH}/LC_MESSAGES/${PROJ}.mo)
-set(RU_FILE ${LCPATH}/ru.po)
-
-add_compile_definitions(_GNU_SOURCE _DEFAULT_SOURCE)
+# Example of modern PkgConfig usage if needed later:
+# find_package(PkgConfig REQUIRED)
+# pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET cfitsio fftw3)
+# target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::DEPS)
 
 # exe file
 #add_executable(${PROJ} ${SOURCES})
@@ -79,68 +51,131 @@ set(LIBHEADER "usefull_macros.h")
 include_directories(${${PROJ}_INCLUDE_DIRS})
 # -L
 link_directories(${${PROJ}_LIBRARY_DIRS})
-# -D
-add_definitions(-DLOCALEDIR=\"${LOCALEDIR}\"
-        -DPACKAGE_VERSION=\"${VERSION}\" -DGETTEXT_PACKAGE=\"${PROJ}\"
-        -DMINOR_VERSION=\"${MINOR_VERSION}\" -DMID_VERSION=\"${MID_VERSION}\"
-        -DMAJOR_VERSION=\"${MAJOR_VERSION}\")
-
 # -l
-target_link_libraries(${PROJ} ${${PROJ}_LIBRARIES} -lm -pthread)
+find_package(Threads REQUIRED)
+target_link_libraries(${PROJ} PRIVATE
+    Threads::Threads
+    m
+)
 
-include(GNUInstallDirs)
-set(PCFILE "${CMAKE_BINARY_DIR}/${PROJ}.pc")
+# make the examples find the freshly built .so without LD_LIBRARY_PATH
+set(CMAKE_SKIP_BUILD_RPATH FALSE)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+set(CMAKE_BUILD_RPATH ${CMAKE_BINARY_DIR})
+
+set(PCFILE "${CMAKE_CURRENT_BINARY_DIR}/${PROJ}.pc")
 configure_file("${PROJ}.pc.in" ${PCFILE} @ONLY)
 
-set_target_properties(${PROJ} PROPERTIES VERSION ${VERSION})
-set_target_properties(${PROJ} PROPERTIES PUBLIC_HEADER ${LIBHEADER})
+set_target_properties(${PROJ} PROPERTIES
+    VERSION ${VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}
+    PUBLIC_HEADER ${LIBHEADER}
+)
+
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+target_compile_options(${PROJ} PRIVATE
+    -pedantic-errors
+    $<$<CONFIG:Release>:-O2>
+    $<$<CONFIG:Debug>:-Wextra -Wall -Werror>
+)
+
+# -D
+target_compile_definitions(${PROJ} PRIVATE
+    _GNU_SOURCE
+    _DEFAULT_SOURCE
+    PACKAGE_VERSION=\"${VERSION}\"
+    MINOR_VERSION=\"${MINOR_VERSION}\"
+    MID_VERSION=\"${MID_VERSION}\"
+    MAJOR_VERSION=\"${MAJOR_VERSION}\"
+    $<$<CONFIG:Debug>:EBUG>
+    $<$<NOT:$<BOOL:${NOGETTEXT}>>:GETTEXT>
+)
 
 # Installation of the program
-#install(TARGETS ${PROJ} DESTINATION "bin")
 install(TARGETS ${PROJ} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+        PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
 install(FILES ${PCFILE} DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/pkgconfig)
 
-# EXAMPLES
-if(EXAMPLES)
-    add_subdirectory(examples)
-endif()
-
 ###### gettext ######
-if(NOT DEFINED NOGETTEXT)
-    add_definitions(-DGETTEXT)
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        message("Generate locale files @ make")
-        find_package(Gettext REQUIRED)
-        find_program(GETTEXT_XGETTEXT_EXECUTABLE xgettext)
-        if(NOT GETTEXT_XGETTEXT_EXECUTABLE OR NOT GETTEXT_MSGFMT_EXECUTABLE)
-            message(FATAL_ERROR "xgettext not found")
+if(NOT NOGETTEXT)
+    # directory should contain dir locale/ru for gettext translations
+    set(LCPATH ${CMAKE_SOURCE_DIR}/locale/ru)
+    if(NOT DEFINED LOCALEDIR)
+        if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+            set(LOCALEDIR ${CMAKE_CURRENT_SOURCE_DIR}/locale)
+        else()
+            set(LOCALEDIR ${CMAKE_INSTALL_PREFIX}/share/locale)
         endif()
-        file(MAKE_DIRECTORY ${LCPATH})
+    endif()
+
+    # gettext files
+    set(PO_FILE ${LCPATH}/messages.po)
+    set(MO_FILE ${LCPATH}/LC_MESSAGES/${PROJ}.mo)
+    set(RU_FILE ${LCPATH}/ru.po)
+
+    add_compile_definitions(GETTEXT
+        LOCALEDIR=\"${LOCALEDIR}\"
+        GETTEXT_PACKAGE=\"${PROJ}\"
+    )
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        message(STATUS "Generate locale files @ build")
+        find_package(Gettext REQUIRED)
+        find_program(GETTEXT_XGETTEXT_EXECUTABLE xgettext REQUIRED)
+
         file(MAKE_DIRECTORY ${LCPATH}/LC_MESSAGES)
 
+        # temporary stamps: files RU_FILE and MO_FILE shouldn't be deleted!
+        set(RU_STAMP "${CMAKE_CURRENT_BINARY_DIR}/ru_po.stamp")
+        set(MO_STAMP "${CMAKE_CURRENT_BINARY_DIR}/mo_file.stamp")
+
+        # 1. Extract strings from C sources -> messages.po
         add_custom_command(
             OUTPUT ${PO_FILE}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
             COMMAND ${GETTEXT_XGETTEXT_EXECUTABLE} --from-code=koi8-r ${SOURCES} -c -k_ -kN_ -o ${PO_FILE}
             COMMAND sed -i 's/charset=.*\\\\n/charset=koi8-r\\\\n/' ${PO_FILE}
             COMMAND iconv -f utf8 -t koi8-r  ${PO_FILE} -o tmppofile
-            COMMAND mv tmppofile ${PO_FILE}
+            COMMAND "${CMAKE_COMMAND}" -E rename tmppofile "${PO_FILE}"
             DEPENDS ${SOURCES}
+            COMMENT "Extracting translatable strings to ${PO_FILE}"
         )
-        # we need this to prevent ru.po & .mo from deleting by make clean
-        add_custom_target(
-            RU_FILE
-            COMMAND [ -f ${RU_FILE} ] && ${GETTEXT_MSGMERGE_EXECUTABLE} -UiF ${RU_FILE} ${PO_FILE} || cp ${PO_FILE} ${RU_FILE}
-            DEPENDS ${PO_FILE} ${SOURCES}
+
+        # 2. Merge or create ru.po from messages.po
+        add_custom_command(
+            OUTPUT "${RU_STAMP}"
+            COMMAND sh -c "[ -f \"${RU_FILE}\" ] && \"${GETTEXT_MSGMERGE_EXECUTABLE}\" -UiF \"${RU_FILE}\" \"${PO_FILE}\" || \"${CMAKE_COMMAND}\" -E copy \"${PO_FILE}\" \"${RU_FILE}\""
+            COMMAND "${CMAKE_COMMAND}" -E touch "${RU_FILE}"
+            COMMAND "${CMAKE_COMMAND}" -E touch "${RU_STAMP}"
+            DEPENDS "${PO_FILE}"
+            COMMENT "Updating ${RU_FILE}"
+            VERBATIM
         )
-        add_custom_target(
-            MO_FILE
-            COMMAND make RU_FILE && ${GETTEXT_MSGFMT_EXECUTABLE} ${RU_FILE} -o ${MO_FILE}
-            DEPENDS ${RU_FILE}
+
+        # 3. Compile ru.po -> usefull_macros.mo
+        add_custom_command(
+            OUTPUT "${MO_STAMP}"
+            COMMAND "${GETTEXT_MSGFMT_EXECUTABLE}" "${RU_FILE}" -o "${MO_FILE}"
+            COMMAND "${CMAKE_COMMAND}" -E touch "${MO_STAMP}"
+            DEPENDS "${RU_STAMP}" "${RU_FILE}"
+            COMMENT "Compiling ${MO_FILE}"
+            VERBATIM
         )
-        add_dependencies(${PROJ} MO_FILE)
+
+        # 4. Single phony target driving the file chain
+        add_custom_target(translations ALL
+            DEPENDS "${MO_STAMP}"
+        )
+        add_dependencies(${PROJ} translations)
     else() # install .mo file
+        set(MO_FILE "${LCPATH}/LC_MESSAGES/${PROJECT_NAME}.mo")
         install(FILES ${MO_FILE} DESTINATION "${LOCALEDIR}/ru/LC_MESSAGES")
     endif()
-endif(NOT DEFINED NOGETTEXT)
+endif()
+
+# EXAMPLES
+if(EXAMPLES)
+    add_subdirectory(examples)
+endif()

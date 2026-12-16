@@ -56,27 +56,27 @@ static glob_pars const Gdefault = {
 // you can repeat the same `val` for several long-only options without any problem
 static sl_option_t cmdlnopts[] = {
     // short option in only-long options should be zeroed, or you can add flag to set it to given value
-    {"longonly",NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo0),       _("only long arg 0 (int)")},
+    {"longonly",NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo0),       N_("only long arg 0 (int)")},
     // for short-only options long option can be NULL
-    {NULL,      NEED_ARG,   NULL,   '0',    arg_string, APTR(&G.so1),       _("only short arg 1 (string)")},
+    {NULL,      NEED_ARG,   NULL,   '0',    arg_string, APTR(&G.so1),       N_("only short arg 1 (string)")},
     // long-only option that puts 1 to variable `help`
-    {"help",    NO_ARGS,    &help,   1,    arg_none,   NULL,                _("show this help")},
+    {"help",    NO_ARGS,    &help,   1,    arg_none,   NULL,                N_("show this help")},
     // if you change `arg_int` to `arg_none`, value will be incremented each `-#`
     // also remember: '?' is error for getopt_long, so don't use such arg only if you don't want to get help
-    {NULL,      NO_ARGS,    NULL,   '#',    arg_int,    APTR(&help),        _("show this help")},
-    {"device",  NEED_ARG,   NULL,   'd',    arg_string, APTR(&G.device),    _("serial device name")},
+    {NULL,      NO_ARGS,    NULL,   '#',    arg_int,    APTR(&help),        N_("show this help")},
+    {"device",  NEED_ARG,   NULL,   'd',    arg_string, APTR(&G.device),    N_("serial device name")},
     // for short-only options long option can also be an empty string
-    {"",        NEED_ARG,   NULL,   '1',    arg_string, APTR(&G.so2),       _("only short arg 2 (string)")},
-    {"lo2",     NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo2),       _("only long arg 2 (int)")},
-    {"speed",   NEED_ARG,   NULL,   's',    arg_int,    APTR(&G.speed),     _("serial device speed (default: 9600)")},
-    {"logfile", NEED_ARG,   NULL,   'l',    arg_string, APTR(&G.logfile),   _("file to save logs")},
-    {"pidfile", NEED_ARG,   NULL,   'P',    arg_string, APTR(&G.pidfile),   _("pidfile (default: " DEFAULT_PIDFILE ")")},
-    {"exclusive",NO_ARGS,   NULL,   'e',    arg_int,    APTR(&G.exclusive), _("open serial device exclusively")},
+    {"",        NEED_ARG,   NULL,   '1',    arg_string, APTR(&G.so2),       N_("only short arg 2 (string)")},
+    {"lo2",     NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo2),       N_("only long arg 2 (int)")},
+    {"speed",   NEED_ARG,   NULL,   's',    arg_int,    APTR(&G.speed),     N_("serial device speed (default: 9600)")},
+    {"logfile", NEED_ARG,   NULL,   'l',    arg_string, APTR(&G.logfile),   N_("file to save logs")},
+    {"pidfile", NEED_ARG,   NULL,   'P',    arg_string, APTR(&G.pidfile),   N_("pidfile (default: " DEFAULT_PIDFILE ")")},
+    {"exclusive",NO_ARGS,   NULL,   'e',    arg_int,    APTR(&G.exclusive), N_("open serial device exclusively")},
     // example of multiple options
-    {"Int",     MULT_PAR,   NULL,   'I',    arg_int,    APTR(&G.intarr),    _("integer parameter")},
-    {"Dbl",     MULT_PAR,   NULL,   'D',    arg_double, APTR(&G.dblarr),    _("double parameter")},
-    {"Str",     MULT_PAR,   NULL,   'S',    arg_string, APTR(&G.strarr),    _("string parameter")},
-    {"long1",   NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo1),       _("only long arg 1 (int)")},
+    {"Int",     MULT_PAR,   NULL,   'I',    arg_int,    APTR(&G.intarr),    N_("integer parameter")},
+    {"Dbl",     MULT_PAR,   NULL,   'D',    arg_double, APTR(&G.dblarr),    N_("double parameter")},
+    {"Str",     MULT_PAR,   NULL,   'S',    arg_string, APTR(&G.strarr),    N_("string parameter")},
+    {"long1",   NEED_ARG,   NULL,     0,    arg_int,    APTR(&G.lo1),       N_("only long arg 1 (int)")},
     end_option
 };
 

@@ -167,24 +167,26 @@ void sl_tty_close(sl_tty_t **descr){
  * @brief sl_tty_new   - create new TTY structure with partially filled fields
  * @param comdev    - TTY device filename
  * @param speed     - speed (number)
- * @param bufsz     - size of buffer for input data (or 0 if opened only to write)
+ * @param bufsz     - size of buffer for input data
  * @return pointer to TTY structure if all OK
  */
 sl_tty_t *sl_tty_new(char *comdev, int speed, size_t bufsz){
+    if(!comdev || !*comdev){ WARNX(_("Port name is missing")); return NULL; }
+    if(speed < 1){ WARNX(_("Wrong speed %d"), speed); return NULL; }
+
     sl_tty_t *descr = MALLOC(sl_tty_t, 1);
     descr->portname = strdup(comdev);
+    if(!descr->portname) ERR("strdup()");
     descr->speed = speed;
-    if(!descr->portname){
-        WARNX(_("Port name is missing"));
-    }else{
-        if(bufsz){
-            descr->buf = MALLOC(char, bufsz+1);
-            descr->bufsz = bufsz;
-            descr->comfd = -1;
-            DBG("sl_tty_t created");
-            return descr;
-        }else WARNX(_("Need non-zero buffer for TTY device"));
-    }
+
+    if(bufsz){
+        descr->buf = MALLOC(char, bufsz+1);
+        descr->bufsz = bufsz;
+        descr->comfd = -1;
+        DBG("sl_tty_t created");
+        return descr;
+    }else WARNX(_("Need non-zero buffer for TTY device"));
+
     FREE(descr->portname);
     FREE(descr);
     return NULL;
@@ -227,26 +229,26 @@ sl_tty_t *sl_tty_open(sl_tty_t *d, int exclusive){
             d->speed = (int)tty.c_ispeed;
         }
     }
+    d->tvdefault.tv_sec = 0; d->tvdefault.tv_usec = 5000;
     d->comfd = comfd;
     DBG("sl_tty_t ready");
     return d;
 }
 
-static struct timeval tvdefault = {.tv_sec = 0, .tv_usec = 5000};
 /**
  * @brief sl_tty_tmout - set timeout for select() on reading
  * // WARNING! This function changes timeout for ALL opened ports!
  * @param usec - microseconds of timeout
  * @return -1 if usec < 0, 0 if all OK
  */
-int sl_tty_tmout(double usec){
-    if(usec < 0.) return -1;
-    tvdefault.tv_sec = 0;
+int sl_tty_tmout(sl_tty_t *d, double usec){
+    if(usec < 0. || !d) return -1;
+    d->tvdefault.tv_sec = 0;
     if(usec > 999999){
-        tvdefault.tv_sec = (__time_t)(usec / 1e6);
-        usec -= tvdefault.tv_sec * 1e6;
+        d->tvdefault.tv_sec = (__time_t)(usec / 1e6);
+        usec -= d->tvdefault.tv_sec * 1e6;
     }
-    tvdefault.tv_usec = (__suseconds_t) usec;
+    d->tvdefault.tv_usec = (__suseconds_t) usec;
     return 0;
 }
 
@@ -269,8 +271,7 @@ int sl_tty_read(sl_tty_t *d){
         l = 0;
         FD_ZERO(&rfds);
         FD_SET(d->comfd, &rfds);
-        //memcpy(&tv, &tvdefault, sizeof(struct timeval));
-        tv = tvdefault;
+        tv = d->tvdefault;
         retval = select(d->comfd + 1, &rfds, NULL, NULL, &tv);
         if(!retval) break;
         if(retval < 0){
@@ -279,14 +280,17 @@ int sl_tty_read(sl_tty_t *d){
         }
         if(FD_ISSET(d->comfd, &rfds)){
             l = read(d->comfd, ptr, length);
-            if(l < 1) return -1; // disconnected
+            if(l < 1){
+                if(errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;                    /* transient, not a disconnect */
+                return -1;
+            }
             ptr += l; L += l;
             length -= l;
         }
     }while(l && length);
     d->buflen = L;
     d->buf[L] = 0;
-    return (size_t)L;
+    return (L > (size_t)INT_MAX) ? -1 : (int)L;
 }
 
 /**
@@ -296,6 +300,7 @@ int sl_tty_read(sl_tty_t *d){
  * @return 0 if all OK
  */
 int sl_tty_write(int comfd, const char *buff, size_t length){
+    if(comfd < 0 || !buff) return 1;
     size_t written = 0;
     do{
         errno = 0;

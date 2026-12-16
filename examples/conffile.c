@@ -117,6 +117,7 @@ int main(int argc, char **argv){
 
     if(G.confname){
         const char *confname = G.confname;
+        cleararr(&G);
         G = parini;
         int o = sl_conf_readopts(confname, confopts);
         if(o > 0){

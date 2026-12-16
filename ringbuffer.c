@@ -30,7 +30,9 @@ sl_ringbuffer_t *sl_RB_new(size_t size){
     if(size < 2) return NULL;
     sl_ringbuffer_t *b = MALLOC(sl_ringbuffer_t, 1);
     b->data = MALLOC(uint8_t, size);
-    pthread_mutex_init(&b->busy, NULL);
+    if(pthread_mutex_init(&b->busy, NULL)){ // error initing mutex
+        FREE(b->data); FREE(b); return NULL;
+    }
     b->head = b->tail = 0;
     b->length = size;
     return b;
@@ -114,6 +116,7 @@ ssize_t sl_RB_hasbyte(sl_ringbuffer_t *b, uint8_t byte){
 }
 // increment head or tail
 static inline void incr(sl_ringbuffer_t *b, volatile size_t *what, size_t n){
+    if(!b || n >= b->length) return;
     *what += n;
     if(*what >= b->length) *what -= b->length;
 }
@@ -156,14 +159,17 @@ size_t sl_RB_read(sl_ringbuffer_t *b, uint8_t *s, size_t len){
  * @param byte - byte to find
  * @param s - receiver
  * @param len - length of `s`
- * @return amount of bytes read or -1 if `s` have insufficient size
+ * @return amount of bytes read, -1 if `s` have insufficient size or 0 if `byte` not found
  */
 ssize_t sl_RB_readto(sl_ringbuffer_t *b, uint8_t byte, uint8_t *s, size_t len){
     if(!b || !s || !len) return 0;
     ssize_t got = 0;
     pthread_mutex_lock(&b->busy);
     ssize_t idx = hasbyte(b, byte);
-    if(idx < 0) goto ret;
+    if(idx < 0){
+        idx = 0;
+        goto ret;
+    }
     size_t partlen = idx + 1 - b->head;
     // now calculate length of new data portion
     if((size_t)idx < b->head) partlen += b->length;
@@ -179,7 +185,7 @@ ret:
  * @param b - rb
  * @param s - string buffer
  * @param len - length of `s`
- * @return amount of characters read or -1 if buffer overflow
+ * @return amount of characters read, -1 if `s` have insufficient size or -2 if buffer overflown with no place for '\n'
  * !!! this function changes '\n' to 0 in `s`; `len` should include trailing '\0' too
  */
 ssize_t sl_RB_readline(sl_ringbuffer_t *b, char *s, size_t len){
@@ -189,6 +195,7 @@ ssize_t sl_RB_readline(sl_ringbuffer_t *b, char *s, size_t len){
     ssize_t idx = hasbyte(b, '\n');
     if(idx < 0){
         if(idx == -1) idx = 0; // buffer is empty - return 0; else return error
+        else if(datalen(b) >= b->length - 1) return -2; // buffer is full with no place for '\n'
         goto ret;
     }
     DBG("Got newline -> read");

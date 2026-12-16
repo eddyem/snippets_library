@@ -121,7 +121,7 @@ static int myatod(void *num, const char *str, sl_argtype_e t){
 
 
 /**
- * @brief get_optind  - get index of current option in array options
+ * @brief get_optind  - get index of current option in array `options`
  * @param key (i)     - original key (short or long)
  * @param opt (i)     - returning val of getopt_long
  * @param options (i) - array of options
@@ -272,7 +272,7 @@ void sl_parseargs_hf(int *argc, char ***argv, sl_option_t *options, void (*helpf
         }
     }
     // sort all lists & check for repeating
-    qsort(longlist, optsize, sizeof(char *), sl_cmpstringp);
+    qsort(longlist, optsize, sizeof(char *), sl_cmpstring);
     qsort(shortlist,optsize, sizeof(char), sl_cmpchar);
     char *prevl = longlist[0], prevshrt = shortlist[0];
     // check for repeated args

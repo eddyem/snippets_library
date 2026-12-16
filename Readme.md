@@ -1,6 +1,6 @@
 # `libusefull_macros` - A collection of useful C snippets for Linux
 
-**Version:** 0.3.5  
+**Version:** 0.3.6  
 **Author:** Edward V. Emelianov (<edward.emelianoff@gmail.com>)  
 **License:** GPLv3+  
 **Repository:** [github.com/eddyem/snippets_library](https://github.com/eddyem/snippets_library)
@@ -80,10 +80,9 @@ The build produces a shared library `libusefull_macros.so` and a pkg-config file
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DEBUG=1` | off | Build with `-Wextra -Wall -Werror -W` and enable debug output |
+| `DEBUG=1` | off | Build with `-Wextra -Wall -Werror` and enable debug output |
 | `EXAMPLES=1` | off | Build example programs in the `examples/` subdirectory |
 | `NOGETTEXT` | not set | Disable gettext integration |
-| `PROCESSOR_COUNT` | auto | Number of threads for parallel operations (default detects from `/proc/cpuinfo`) |
 
 Example:
 
@@ -702,8 +701,7 @@ With `qsort()` you can use these functions:
 - `sl_cmpchar` - sort array of chars;
 - `sl_cmpint` - sort array of integers;
 - `sl_cmpdouble` - sort array of doubles;
-- `sl_cmpstring` - sort array of `char*`;
-- `sl_cmpstringp` - sort array of `char**`.
+- `sl_cmpstring` - sort array of `char*`.
 
 ---
 

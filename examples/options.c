@@ -70,7 +70,7 @@ int main(int argc, char *argv[]){
         for(int i = 0; i < GP->rest_pars_num; ++i)
             printf("%s\n", GP->rest_pars[i]);
     }
-    sl_check4running((char*)__progname, GP->pidfile);
+    sl_check4running(NULL, GP->pidfile);
     red("%s started, snippets library version is %s\n", __progname, sl_libversion());
     if(GP->logfile) OPENLOG(GP->logfile, LOGLEVEL_ANY, 1);
     LOGMSG("Start application...");
@@ -118,12 +118,16 @@ int main(int argc, char *argv[]){
         }
     }
     if(!dev) return 0;
-    sl_setup_con();
+
     signal(SIGTERM, signals); // kill (-15) - quit
     signal(SIGHUP, SIG_IGN);  // hup - ignore
     signal(SIGINT, signals);  // ctrl+C - quit
     signal(SIGQUIT, signals); // ctrl+\ - quit
     signal(SIGTSTP, SIG_IGN); // ignore ctrl+Z
+
+    sl_setup_con();
+    atexit(sl_restore_con);
+
     // main stuff goes here
     long seed = sl_random_seed();
     green("Now I will sleep for 10 seconds after your last input.\n Do whatever you want. Random seed: %ld\n", seed);

@@ -26,7 +26,7 @@
 typedef struct{
     int help;
     int verbose;
-    int size;
+    long long size;
 } parameters;
 
 static parameters G = {
@@ -44,10 +44,11 @@ int main(int argc, char **argv){
     sl_init();
     sl_parseargs(&argc, &argv, cmdlnopts);
     if(G.help) sl_showhelp(-1, cmdlnopts);
+    if(G.size < 10) ERRX("Size of ringbuffer should be > 10 bytes!");
     sl_ringbuffer_t *b = sl_RB_new(G.size);
-    if(!b) return 1;
+    if(!b) ERRX("Can't create ring buffer");
     green("This is %s\n", sl_getPSname(getpid()));
-    printf("Created ring buffer of %d bytes\n", G.size);
+    printf("Created ring buffer of %lld bytes\n", G.size);
     printf("Enter lines of text to fill it or type (get) to get one line from buffer\n");
     ssize_t got = -1;
     char buf[BUFS];

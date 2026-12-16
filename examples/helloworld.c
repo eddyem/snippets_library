@@ -26,10 +26,9 @@ int main(){
     sl_init();
     // setup non-echo non-canonical mode
     sl_setup_con();
+    atexit(sl_restore_con);
     green("Press any key...\n");
     char k = sl_getchar();
     red("You press %c\n", k);
-    // don't forget to restore @exit!
-    sl_restore_con();
     return 0;
 }

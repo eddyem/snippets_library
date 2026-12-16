@@ -23,14 +23,16 @@
 // compare chars
 int sl_cmpchar(const void *p1, const void *p2){
     if(!p1 || !p2) return 0;
-    return (int)(*(char * const)p1 - *(char *const)p2);
+    unsigned c1 = (unsigned char)*(const char *)p1;
+    unsigned c2 = (unsigned char)*(const char *)p2;
+    return (c1 > c2) - (c1 < c2);
 }
 
 // compare integers
 int sl_cmpint(const void *p1, const void *p2){
     if(!p1 || !p2) return 0;
     int i1 = *(const int *) p1, i2 = *(const int *) p2;
-    return i1 - i2;
+    return (i1 > i2) - (i1 < i2);
 }
 
 // compare doubles
@@ -45,11 +47,16 @@ int sl_cmpdouble(const void *p1, const void *p2){
 // compare strings
 int sl_cmpstring(const void *p1, const void *p2){
     if(!p1 || !p2) return 0;
-    const char *str1 = (const char *) p1, *str2 = (const char *) p2;
-    return strcmp(str1, str2);
+    const char *s1 = *(const char * const *)p1;       /* NB: array of char* */
+    const char *s2 = *(const char * const *)p2;
+    if(!s1 && !s2) return 0;
+    if(!s1) return 1;
+    if(!s2) return -1;
+    return strcmp(s1, s2);
 }
 
-// compare strings by pointer to them
+#if 0
+// the same as sl_cmpstring
 int sl_cmpstringp(const void *p1, const void *p2){
     if(!p1 || !p2) return 0;
     const char *str1 = * (char * const *) p1, *str2 = * (char * const *) p2;
@@ -58,4 +65,4 @@ int sl_cmpstringp(const void *p1, const void *p2){
     else if(!str2) return -1;
     return strcmp(str1, str2);
 }
-
+#endif
