@@ -394,9 +394,10 @@ int sl_getchar(){
 int sl_str2d(double *num, const char *str){
     double res;
     char *endptr;
-    if(!str) return FALSE;
+    if(!str || !*str) return FALSE;
+    errno = 0;
     res = strtod(str, &endptr);
-    if(endptr == str || *str == '\0' || *endptr != '\0'){
+    if(endptr == str || *endptr != '\0' || errno == ERANGE){
         //WARNX(_("Wrong double number format '%s'"), str);
         return FALSE;
     }
@@ -407,21 +408,24 @@ int sl_str2d(double *num, const char *str){
 int sl_str2ll(long long *num, const char *str){
     long long res;
     char *endptr;
-    if(!str) return FALSE;
+    if(!str || !*str) return FALSE;
+    errno = 0;
     res = strtoll(str, &endptr, 0);
-    if(endptr == str || *str == '\0' || *endptr != '\0'){
+    if(endptr == str || *endptr != '\0' || errno == ERANGE){
         //WARNX(_("Wrong integer number format '%s'"));
         return FALSE;
     }
+    DBG("Got long long: %lld; *endptr=%s", res, endptr);
     if(num) *num = res;
     return TRUE;
 }
 int sl_str2i(int *num, const char *str){
     long long res;
     char *endptr;
-    if(!str) return FALSE;
+    if(!str || !*str) return FALSE;
+    errno = 0;
     res = strtoll(str, &endptr, 0);
-    if(endptr == str || *str == '\0' || *endptr != '\0'){
+    if(endptr == str || *endptr != '\0' || errno == ERANGE){
         //WARNX(_("Wrong integer number format '%s'"));
         return FALSE;
     }
@@ -511,8 +515,10 @@ sl_log_t *sl_createlog(const char *logpath, sl_loglevel_e level, int prefix){
 
 void sl_deletelog(sl_log_t **log){
     if(!log || !*log) return;
-    FREE((*log)->logpath);
-    FREE(*log);
+    sl_log_t *l = *log;
+    *log = NULL;
+    FREE(l->logpath);
+    FREE(l);
 }
 
 /**

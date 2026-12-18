@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:17+0300\n"
+"POT-Creation-Date: 2026-12-18 12:27+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -27,11 +27,11 @@ msgstr ""
 msgid "Can't open '%s'"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:315
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:320
 msgid "sl_conf_showhelp(): wrong index"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:321
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:326
 #, c-format
 msgid "Configuration file options (format: key=value):\n"
 msgstr ""
@@ -58,118 +58,126 @@ msgstr ""
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:54
 #, c-format
-msgid "Wrong helpstring! Need one %%s for progname."
+msgid "Wrong helpstring! Need not more than one %%s for progname."
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:86
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:87
 msgid "Integer out of range"
 msgstr ""
 
 #. printf("key: %s\n", key);
 #. `opt` should be ':' for "missed arguments", '?' for "not found" and short flag if found and checked
 #. not found
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:137
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:138
 #, c-format
 msgid "No such parameter: `%s`\n"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:159
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:160
 #, c-format
 msgid "Parameter `--%s` needs value\n"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:160
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:161
 #, c-format
 msgid "Parameter `-%c` needs value\n"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:186
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:187
 msgid "Can't use multiple args with arg_none!"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:282
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:283
 #, c-format
 msgid "double long arguments: --%s"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:288
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:289
 #, c-format
 msgid "double short arguments: -%c"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:363
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:364
 #, c-format
 msgid "Need argument with %s type\n"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:433
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:434
 #, c-format
 msgid " (can occur multiple times)"
 msgstr ""
 
 #. print only one message
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:457
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:458
 msgid "sl_showhelp(): option index out of range"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:464
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:471
 #, c-format
-msgid "Usage: %s [arguments]\n"
+msgid ""
+"Usage: %s [arguments]\n"
+"\n"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:557
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:560
 #, c-format
 msgid "Wrong parameter: %s"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:561
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:564
 #, c-format
 msgid "%s: need argument!"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:565
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:568
 #, c-format
 msgid "Wrong argument \"%s\" of parameter \"%s\""
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:141
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:144
 msgid "Server disconnected"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:445
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:457
 msgid "Can't start server handlers thread"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:517
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:532
 msgid "Limit of connections reached"
+msgstr ""
+
+#. check for errors
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:582
+#, c-format
+msgid "Socket error (revents=0x%x) for fd=%d"
 msgstr ""
 
 #. check for RB overflow
 #. -1 - buffer empty (can't be), -2 - buffer overflow
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:570
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:571
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:597
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:598
 #, c-format
 msgid "Server thread: ring buffer overflow for fd=%d"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:585
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:617
 #, c-format
 msgid "Server thread: can't write data to ringbuffer: overflow from fd=%d"
 msgstr ""
 
 #. buffer overflow
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:597
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:643
 #, c-format
-msgid "Server thread: buffer overflow from fd=%d"
+msgid "Server thread: buffer overflow from fd=%d [bufsize=%zd; datalen=%zd]"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:727
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:763
 #, c-format
 msgid "UNIX socket path too long: %s"
 msgstr ""
 
 #. never reached
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:769
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:805
 #, c-format
 msgid "Unsupported socket type %d"
 msgstr ""
@@ -264,7 +272,7 @@ msgstr ""
 msgid "Can't setup console"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:540
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:546
 #, c-format
 msgid "Can't lock log %s"
 msgstr ""

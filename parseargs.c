@@ -43,16 +43,17 @@ void sl_helpstring(char *s){
     FREE(helpstring);
     if(!s) return;
     DBG("User wants '%s'", s);
-    int pcount = 0, scount = 0;
+    int pcount = 0, scount = 0; // '%X' (X - any) count and '%s' count
     for(const char *p = s; *p; ++p){
         if(*p != '%') continue;
         if(p[1] == '%'){ ++p; continue; } // escaped '%', p += 2
         ++pcount;
         if(p[1] == 's') ++scount;
     }
-    if(pcount != 1 || scount != 1){
-        WARNX(_("Wrong helpstring! Need one %%s for progname."));
-        s = NULL;
+    if(scount > 1 || pcount != scount){
+        WARNX(_("Wrong helpstring! Need not more than one %%s for progname."));
+        helpstring = NULL;
+        return;
     }
     helpstring = strdup(s);
 }
@@ -111,7 +112,7 @@ static int myatod(void *num, const char *str, sl_argtype_e t){
         break;
         case arg_float:
         default:
-            if(tmp < __FLT_MIN__ || tmp > __FLT_MAX__) return FALSE; // overfull
+            if(tmp < -(__FLT_MAX__) || tmp > __FLT_MAX__) return FALSE; // overfull
             fptr = (float *) num;
             *fptr = (float)tmp;
         break;
@@ -461,12 +462,13 @@ void sl_showhelp(int oindex, sl_option_t *options){
 
     // header, by default is just "progname\n"
     printf("\n");
-    if(!helpstring) helpstring = _("Usage: %s [arguments]\n");
-    if(strstr(helpstring, "%s")) // print progname
-        printf(helpstring, __progname);
-    else // only text
-        printf("%s", helpstring);
-    printf("\n");
+    if(helpstring){
+        if(strstr(helpstring, "%s")) // print progname
+            printf(helpstring, __progname);
+        else // only text
+            printf("%s", helpstring);
+        printf("\n");
+    }else printf(_("Usage: %s [arguments]\n\n"), __progname);
     // count max_opt_len
     for(int _ = 0; _ < N; ++_){
         if(!options[_].name) continue;
@@ -517,6 +519,7 @@ static int opt_setarg(sl_suboption_t *so, int idx, char *val){
         result = myatod(aptr, val, arg_float);
         break;
     case arg_string:
+        FREE(soptr->argptr);
         result = (*((void**)aptr) = (void*)strdup(val)) != NULL;
         break;
     case arg_function:

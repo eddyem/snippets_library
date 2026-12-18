@@ -68,10 +68,10 @@ sl_list_t *sl_list_push(sl_list_t **lst, void *v){
  */
 void *sl_list_pop(sl_list_t **lst){
     if(!lst || !*lst) return NULL;
-    void *ret;
     sl_list_t *node = *lst;
-    ret = (*lst)->data;
-    *lst = (*lst)->next;
+    void *ret = node->data;
+    *lst = node->next;
+    if(*lst) (*lst)->last = node->last; // refresh last node for heading one
     FREE(node);
     return ret;
 }

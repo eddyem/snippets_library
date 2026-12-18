@@ -247,13 +247,14 @@ int sl_conf_readopts(const char *filename, sl_option_t *options){
     char key[SL_KEY_LEN], val[SL_VAL_LEN], obuf[BUFSZ];
     int argvsize = 0;
     char **argv = NULL;
+
     do{
         int r = read_key(f, key, val);
         if(r < 0) break;
         if(r == 0) continue;
         DBG("key='%s', val='%s'", key, (r == 2) ? val : "(absent)");
         ++argc;
-        if(argvsize <= argc){
+        if(argvsize <= argc + 1){ // `+1` for terminating NULL
             argvsize += 256;
             argv = realloc(argv, sizeof(char*) * argvsize);
             if(!argv) ERRX("sl_conf_readopts: realloc() error");
@@ -269,7 +270,11 @@ int sl_conf_readopts(const char *filename, sl_option_t *options){
         DBG("next argv: '%s'", obuf);
         argv[argc-1] = strdup(obuf);
     }while(1);
+
+    fclose(f);
+
     if(argc == 1) return 0;
+    argv[argc] = NULL; // make obviously terminating (after `realloc`)
     int N = argc; char **a = argv;
     sl_parseargs_hf(&argc, &a, options, sl_conf_showhelp);
     for(int n = 0; n < N; ++n) free(argv[n]);

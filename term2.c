@@ -272,6 +272,7 @@ int sl_tty_read(sl_tty_t *d){
         FD_ZERO(&rfds);
         FD_SET(d->comfd, &rfds);
         tv = d->tvdefault;
+        errno = 0;
         retval = select(d->comfd + 1, &rfds, NULL, NULL, &tv);
         if(!retval) break;
         if(retval < 0){
@@ -279,8 +280,10 @@ int sl_tty_read(sl_tty_t *d){
             return -1;
         }
         if(FD_ISSET(d->comfd, &rfds)){
+            errno = 0;
             l = read(d->comfd, ptr, length);
-            if(l < 1){
+            if(l == 0) return -1; // disconnected
+            if(l < 0){
                 if(errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;                    /* transient, not a disconnect */
                 return -1;
             }

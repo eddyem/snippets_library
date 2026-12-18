@@ -38,7 +38,7 @@
  */
 void sl_sock_changemaxclients(sl_sock_t *sock, int val){
     if(!sock) return;
-    if(val < 1) val = SL_DEF_MAXCLIENTS;
+    if(val < 1 || val > SL_DEF_MAXCLIENTS) val = SL_DEF_MAXCLIENTS;
     sock->maxclients = val;
 }
 int sl_sock_getmaxclients(sl_sock_t *sock){
@@ -102,9 +102,12 @@ void sl_sock_delete(sl_sock_t **sock){
         unlink(ptr->node);
     }
     DBG("delete ring buffer");
-    sl_RB_delete(&ptr->buffer);
+    if(ptr->buffer) sl_RB_delete(&ptr->buffer);
     DBG("free addrinfo");
-    if(ptr->addrinfo) freeaddrinfo(ptr->addrinfo);
+    if(ptr->addrinfo){
+        FREE(ptr->addrinfo->ai_addr);
+        FREE(ptr->addrinfo);
+    }
     DBG("free other");
     FREE(ptr->node);
     FREE(ptr->service);
@@ -224,10 +227,16 @@ static int iswebheader(sl_sock_t *client, char *str){
 static char *stringscan(char *str, char *needle){
     char *a, *end = str + strlen(str);
     a = strstr(str, needle);
-    if(!a) return NULL;
+    if(!a){
+        DBG("'%s' not found in '%s'", needle, str);
+        return NULL;
+    }
     a += strlen(needle);
     while (a < end && isspace(*a)) a++;
-    if(a >= end) return NULL;
+    if(a >= end){
+        DBG("Out of bounds!");
+        return NULL;
+    }
     DBG("Found a needle \"%s\"", needle);
     return a;
 }
@@ -339,7 +348,10 @@ static sl_sock_hresult_e msgparser(sl_sock_t *client, char *str){
             return RESULT_SILENCE;
         }
     }else if(client->sockmethod != SOCKM_RAW){
-        if(chkwebreq(client, str)) return RESULT_SILENCE;
+        if(chkwebreq(client, str)){
+            DBG("chkwebreq('%s') == true", str);
+            return RESULT_SILENCE;
+        }
     }
     if(!client->handlers){ // have only default handler
         if(!client->defmsg_handler) return RESULT_BADKEY;
@@ -478,13 +490,16 @@ static void *serverthread(void _U_ *d){
     void disconnect_c(sl_sock_t *c, int N){
         DBG("Disconnect client \"%s\" (fd=%d)", c->IP, c->fd);
         if(s->disconnect_handler) s->disconnect_handler(c);
-        if(c->sockmethod != SOCKM_RAW) send_http_response(c); // we are closing HTTP request - send headers and answer
+        if(c->sockmethod != SOCKM_RAW ) send_http_response(c); // we are closing HTTP request - send headers and answer
         pthread_mutex_lock(&c->mutex);
+        shutdown(c->fd, SHUT_RDWR);
         DBG("close fd %d", c->fd);
         c->connected = 0;
         close(c->fd);
         c->fd = -1;
+        FREE(c->data);
         c->outplen = 0;
+        c->contlen = 0;
         c->lineno = 0;
         c->gotemptyline = 0;
         sl_RB_clearbuf(c->buffer);
@@ -520,7 +535,7 @@ static void *serverthread(void _U_ *d){
             }else{
                 memset(&poll_set[nfd], 0, sizeof(struct pollfd));
                 poll_set[nfd].fd = client;
-                poll_set[nfd].events = POLLIN;
+                poll_set[nfd].events = POLLIN | POLLRDHUP;
                 DBG("got client[%d], fd=%d", nfd, client);
                 sl_sock_t *c = clients[nfd];
                 c->outplen = 0;
@@ -557,34 +572,65 @@ static void *serverthread(void _U_ *d){
         }
         // scan connections
         for(int fdidx = 1; fdidx < nfd; ++fdidx){
-            if((poll_set[fdidx].revents & POLLIN) == 0) continue;
+            short rev = poll_set[fdidx].revents;
+            if(!rev) continue;
+
             int fd = poll_set[fdidx].fd;
             sl_sock_t *c = clients[fdidx];
-            pthread_mutex_lock(&c->mutex);
-            size_t nread = sl_RB_freesize(c->buffer);
-            if(nread > bufsize) nread = bufsize;
-            else if(nread < 1){ // no space in ringbuffer
-                pthread_mutex_unlock(&c->mutex);
-                // check for RB overflow
-                if(sl_RB_hasbyte(c->buffer, '\n') < 0){ // -1 - buffer empty (can't be), -2 - buffer overflow
-                    WARNX(_("Server thread: ring buffer overflow for fd=%d"), fd);
-                    LOGERR(_("Server thread: ring buffer overflow for fd=%d"), fd);
-                    disconnect_c(c, fdidx);
-                    --fdidx;
-                }
-                continue;
-            }
-            ssize_t got = read(fd, buf, nread);
-            DBG("can read %zd bytes, got %zd bytes, buf=_%s_", nread, got, buf);
-            pthread_mutex_unlock(&c->mutex);
-            if(got <= 0){ // client disconnected
+
+            if(rev & (POLLERR | POLLNVAL)){ // check for errors
+                WARNX(_("Socket error (revents=0x%x) for fd=%d"), rev, fd);
+                c->sockmethod = SOCKM_RAW; // don't send answer to disconnected client
                 disconnect_c(c, fdidx);
                 --fdidx;
-            }else{
-                if(sl_RB_write(c->buffer, buf, got) < (size_t) got){
-                    WARNX(_("Server thread: can't write data to ringbuffer: overflow from fd=%d"), fd);
+                continue;
+            }
+
+            if(rev & POLLIN){
+                pthread_mutex_lock(&c->mutex);
+                size_t nread = sl_RB_freesize(c->buffer);
+                if(nread > bufsize) nread = bufsize;
+                else if(nread < 1){ // no space in ringbuffer
+                    pthread_mutex_unlock(&c->mutex);
+                    // check for RB overflow
+                    if(sl_RB_hasbyte(c->buffer, '\n') < 0){ // -1 - buffer empty (can't be), -2 - buffer overflow
+                        WARNX(_("Server thread: ring buffer overflow for fd=%d"), fd);
+                        LOGERR(_("Server thread: ring buffer overflow for fd=%d"), fd);
+                        c->sockmethod = SOCKM_RAW;
+                        disconnect_c(c, fdidx);
+                        --fdidx;
+                    }
+                    continue;
+                }
+                errno = 0;
+                ssize_t got = read(fd, buf, nread);
+                DBG("can read %zd bytes, got %zd bytes", nread, got);
+                pthread_mutex_unlock(&c->mutex);
+                if(got <= 0){ // client disconnected
+                    if(errno == EINTR || errno == EAGAIN) continue;
+                    c->sockmethod = SOCKM_RAW;
                     disconnect_c(c, fdidx);
                     --fdidx;
+                    continue;
+                }else{
+                    if(sl_RB_write(c->buffer, buf, got) < (size_t) got){
+                        WARNX(_("Server thread: can't write data to ringbuffer: overflow from fd=%d"), fd);
+                        c->sockmethod = SOCKM_RAW;
+                        disconnect_c(c, fdidx);
+                        --fdidx;
+                        continue;
+                    }
+                }
+            }
+
+            if(rev & (POLLHUP | POLLRDHUP)){ // client disconnected
+                //if(c->sockmethod != SOCKM_POST || sl_RB_datalen(c->buffer) == 0){
+                if(sl_RB_datalen(c->buffer) == 0){
+                    DBG("Client fd=%d hung up (revents=0x%x)", fd, rev);
+                    c->sockmethod = SOCKM_RAW;
+                    disconnect_c(c, fdidx);
+                    --fdidx;
+                    continue;
                 }
             }
         }
@@ -594,13 +640,16 @@ static void *serverthread(void _U_ *d){
             if(!c->connected) continue;
             ssize_t got = sl_RB_readline(c->buffer, (char*)buf, bufsize);
             if(got < 0){ // buffer overflow
-                WARNX(_("Server thread: buffer overflow from fd=%d"), c->fd);
+                WARNX(_("Server thread: buffer overflow from fd=%d [bufsize=%zd; datalen=%zd]"),
+                      c->fd, bufsize, sl_RB_datalen(c->buffer));
+                c->sockmethod = SOCKM_RAW;
                 disconnect_c(c, fdidx);
                 --fdidx;
                 continue;
             }else if(got == 0){ // check last data in POST/GET methods
                 if(c->sockmethod == SOCKM_RAW) continue;
                 size_t l = sl_RB_datalen(c->buffer);
+                DBG("sockmethod=%d, len=%zd (contlen=%d)", c->sockmethod, l, c->contlen);
                 if(c->sockmethod == SOCKM_POST){
                     if(l != (size_t)c->contlen) continue; // wait for last data
                     if(l < bufsize - 1){
@@ -609,7 +658,7 @@ static void *serverthread(void _U_ *d){
                         parse_post_data(c, (char*)buf);
                     }
                 }
-                disconnect_c(c, fdidx);
+                disconnect_c(c, fdidx); // send answer for `POST` method
                 --fdidx;
                 continue;
             }
@@ -632,21 +681,8 @@ static void *serverthread(void _U_ *d){
     FREE(poll_set);
     for(int i = s->maxclients; i > 0; --i){
         DBG("Clear %dth client data", i);
-        sl_sock_t *c = clients[i];
-        if(c){
-            if(c->fd > -1){
-                close(c->fd);
-                c->fd = -1;
-            }
-            if(c->buffer) sl_RB_delete(&c->buffer);
-            if(c->addrinfo){
-                FREE(c->addrinfo->ai_addr);
-                FREE(c->addrinfo);
-            }
-            FREE(c->node);
-            FREE(c->service);
-            FREE(c);
-        }
+        FREE(clients[i]->node);
+        sl_sock_delete(&clients[i]);
     }
     FREE(clients);
     s->clients = NULL;
@@ -686,16 +722,16 @@ static char *convunsname(const char *path, socklen_t *nbytes){
 static void mknodeservice(const char *path, char **node, char **service){
     if(!path || !node || !service) return;
     char *delim = strchr((char*)path, ':');
-    if(!delim) *service = strdup(path); // only port
-    else{
-        if(delim == path) *service = strdup(path+1);
-        else{
-            size_t l = delim - path;
-            *node = MALLOC(char, l + 1);
-            strncpy(*node, path, l);
-            *service = strdup(delim + 1);
-        }
+    if(!delim){
+        *service = strdup(path); // only port
+        return;
     }
+    if(delim != path){
+        size_t l = delim - path;
+        *node = MALLOC(char, l + 1);
+        strncpy(*node, path, l);
+    }
+    *service = strdup(delim + 1);
 }
 
 /**
@@ -754,15 +790,15 @@ int sl_sock_open(sl_socktype_e type, const char *path, int isserver, int ai_sock
                 node = strdup("127.0.0.1");
             }
         }
-        ai.ai_family = AF_UNSPEC; // not AF_INET for client as there maybe problems with IPv6
+        ai.ai_family = AF_INET; // only IPv4!
         int e = getaddrinfo(node, service, &ai, &res);
+        FREE(node);
+        FREE(service);
         if(e){
             WARNX("getaddrinfo(): %s", gai_strerror(e));
             if(res) freeaddrinfo(res);
             return -1;
         }
-        FREE(node);
-        FREE(service);
     }
         break;
     default: // never reached
@@ -973,10 +1009,10 @@ ssize_t sl_sock_sendstrmessage(sl_sock_t *socket, const char *msg){
  * @brief sl_sock_sendbyte - send one byte over socket
  * @param socket - socket
  * @param byte - byte to send
- * @return -1 in case of error, 1 if all OK
+ * @return -1 in case of error, 1 if all OK, 0 if output buffer overflowed
  */
 ssize_t sl_sock_sendbyte(sl_sock_t *socket, uint8_t byte){
-    if(!socket || !wait_canwrite(socket)) return -1;
+    if(!socket) return -1;
     if(socket->sockmethod != SOCKM_RAW){ // just fill buffer while socket isn't marked as "RAW"
         DBG("Put to buffer: _%c_", (char)byte);
         int ret = 0;
@@ -989,6 +1025,7 @@ ssize_t sl_sock_sendbyte(sl_sock_t *socket, uint8_t byte){
         DBG("Now buflen=%zd, buf: ```%s```", socket->outplen, socket->outbuffer);
         return ret;
     }
+    if(!wait_canwrite(socket)) return -1;
     DBG("lock");
     pthread_mutex_lock(&socket->mutex);
     ssize_t r = send(socket->fd, &byte, 1, MSG_NOSIGNAL);
@@ -1021,7 +1058,7 @@ sl_sock_hresult_e sl_sock_inthandler(sl_sock_t *client, sl_sock_hitem_t *hitem, 
     }
     long long x;
     if(!sl_str2ll(&x, str)) return RESULT_BADVAL;
-    // if(x < INT64_MIN || x > INT64_MAX) return RESULT_BADVAL; // long long === int64_t
+    if(x < INT64_MIN || x > INT64_MAX) return RESULT_BADVAL; // long long === int64_t
     i->val = (int64_t)x;
     i->timestamp = sl_dtime();
     return RESULT_OK;

@@ -194,20 +194,24 @@ ssize_t sl_RB_readline(sl_ringbuffer_t *b, char *s, size_t len){
     pthread_mutex_lock(&b->busy);
     ssize_t idx = hasbyte(b, '\n');
     if(idx < 0){
-        if(idx == -1) idx = 0; // buffer is empty - return 0; else return error
-        else if(datalen(b) >= b->length - 1) return -2; // buffer is full with no place for '\n'
+        if(idx == -1){ // buffer is empty - return 0; else return error
+            got = 0;
+            //DBG("Buffer is empty");
+        }else if(datalen(b) >= b->length - 1){ // buffer is full with no place for '\n'
+            DBG("Buffer overfull");
+            got = -2;
+        }
         goto ret;
     }
     DBG("Got newline -> read");
     size_t partlen = idx + 1 - b->head;
     // now calculate length of new data portion
     if((size_t)idx < b->head) partlen += b->length;
-    if(partlen > len) got = -1;
-    else{
+    if(partlen <= len){
         got = rbread(b, (uint8_t*)s, partlen);
         s[partlen - 1] = 0; // substitute '\n' with trailing zero
-    }
-    DBG("read: '%s'", s);
+    }else got = -1;
+    DBG("read %zd bytes: '%s'", partlen, s);
 ret:
     pthread_mutex_unlock(&b->busy);
     return got;

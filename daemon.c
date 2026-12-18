@@ -92,7 +92,7 @@ void sl_check4running(char _U_ *selfname, char *pidfilename){
             FILE *pidfile = fopen(pidfilename, "r");
             if(pidfile){
                 if(fscanf(pidfile, "%d", &pid) == 1 && pid > 0){ // read PID of (possibly) running process
-                    if((name = sl_getPSname(pid)) && strncmp(name, myname, 255) == 0)
+                    if((name = sl_getPSname(pid)) && strcmp(name, myname) == 0)
                         found = pid;
                 }
                 fclose(pidfile);
@@ -105,8 +105,8 @@ void sl_check4running(char _U_ *selfname, char *pidfilename){
         while((de = readdir(dir))){ // scan /proc
             char *endp = NULL;
             long p = strtol(de->d_name, &endp, 10);
-            if(!endp || *endp || p <= 0 || p == (long)getpid()) continue;
-            if((name = sl_getPSname(pid)) && strncmp(name, myname, 255) == 0){
+            if(!endp || *endp || p <= 0 || p == (long)self) continue;
+            if((name = sl_getPSname((pid_t)p)) && strcmp(name, myname) == 0){
                 found = (int) p;
                 break;
             }
@@ -123,7 +123,7 @@ void sl_check4running(char _U_ *selfname, char *pidfilename){
     if(pidfilename){
         FILE *pidfile = fopen(pidfilename, "w");
         if(!pidfile) ERR(_("Can't open PID file"));
-        fprintf(pidfile, "%d\n", (int)self); // write self PID to pidfile
+        fprintf(pidfile, "%ld\n", (long)self); // write self PID to pidfile
         if(fclose(pidfile)) WARN(_("Can't close PID file"));
     }
 }

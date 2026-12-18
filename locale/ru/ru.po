@@ -4,267 +4,276 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
-msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:44+0300\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=koi8-r\n"
-"Content-Transfer-Encoding: 8bit\n"
+msgid   ""
+msgstr  "Project-Id-Version: PACKAGE VERSION\n"
+        "Report-Msgid-Bugs-To: \n"
+        "POT-Creation-Date: 2026-12-18 12:25+0300\n"
+        "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+        "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+        "Language-Team: LANGUAGE <LL@li.org>\n"
+        "Language: \n"
+        "MIME-Version: 1.0\n"
+        "Content-Type: text/plain; charset=koi8-r\n"
+        "Content-Transfer-Encoding: 8bit\n"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:111
 #, c-format
-msgid "sl_get_keyval(): key trunkated to %zd symbols"
-msgstr "sl_get_keyval(): ключ обрезан до %zd символов"
+msgid   "sl_get_keyval(): key trunkated to %zd symbols"
+msgstr  "sl_get_keyval(): ключ обрезан до %zd символов"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:242
 #, c-format
-msgid "Can't open '%s'"
-msgstr "Не могу открыть '%s'"
+msgid   "Can't open '%s'"
+msgstr  "Не могу открыть '%s'"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:315
-msgid "sl_conf_showhelp(): wrong index"
-msgstr "sl_conf_showhelp(): неправильный номер"
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:320
+msgid   "sl_conf_showhelp(): wrong index"
+msgstr  "sl_conf_showhelp(): неправильный номер"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:321
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/config.c:326
 #, c-format
-msgid "Configuration file options (format: key=value):\n"
-msgstr "Опции конфигурационного файла (формат: ключ=значение):\n"
+msgid   "Configuration file options (format: key=value):\n"
+msgstr  "Опции конфигурационного файла (формат: ключ=значение):\n"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/daemon.c:64
 #, c-format
-msgid ""
-"\n"
-"Found running process (pid=%d), exit.\n"
-msgstr "\nНайден запущенный процесс (pid=%d), выход.\n"
+msgid   "\n"
+        "Found running process (pid=%d), exit.\n"
+msgstr  "\n"
+        "Найден запущенный процесс (pid=%d), выход.\n"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/daemon.c:84
-msgid "Can't read self name"
-msgstr "Не могу прочесть свое имя"
+msgid   "Can't read self name"
+msgstr  "Не могу прочесть свое имя"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/daemon.c:125
-msgid "Can't open PID file"
-msgstr "Не могу открыть PID-файл"
+msgid   "Can't open PID file"
+msgstr  "Не могу открыть PID-файл"
 
 #. write self PID to pidfile
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/daemon.c:127
-msgid "Can't close PID file"
-msgstr "Не могу закрыть PID-файл"
+msgid   "Can't close PID file"
+msgstr  "Не могу закрыть PID-файл"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:54
-#, c-format
-msgid "Wrong helpstring! Need one %%s for progname."
-msgstr "Неправильная строка помощи! Нужен один %%s для имени программы."
+#, fuzzy, c-format
+msgid   "Wrong helpstring! Need not more than one %%s for progname."
+msgstr  "Неправильная строка помощи! Нужен один %%s для имени программы."
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:86
-msgid "Integer out of range"
-msgstr "Целое вне диапазона"
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:87
+msgid   "Integer out of range"
+msgstr  "Целое вне диапазона"
 
 #. printf("key: %s\n", key);
 #. `opt` should be ':' for "missed arguments", '?' for "not found" and short flag if found and checked
 #. not found
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:137
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:138
 #, c-format
-msgid "No such parameter: `%s`\n"
-msgstr "Нет такого параметра: `%s`\n"
-
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:159
-#, c-format
-msgid "Parameter `--%s` needs value\n"
-msgstr "Параметр `--%s` требует значения\n"
+msgid   "No such parameter: `%s`\n"
+msgstr  "Нет такого параметра: `%s`\n"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:160
 #, c-format
-msgid "Parameter `-%c` needs value\n"
-msgstr "Параметр `-%c` требует значения\n"
+msgid   "Parameter `--%s` needs value\n"
+msgstr  "Параметр `--%s` требует значения\n"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:186
-msgid "Can't use multiple args with arg_none!"
-msgstr "Не могу использовать множественный аргумент с типом arg_none!"
-
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:282
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:161
 #, c-format
-msgid "double long arguments: --%s"
-msgstr "двойной длинный аргумент: --%s"
+msgid   "Parameter `-%c` needs value\n"
+msgstr  "Параметр `-%c` требует значения\n"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:288
-#, c-format
-msgid "double short arguments: -%c"
-msgstr "двойной короткий аргумент: -%c"
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:187
+msgid   "Can't use multiple args with arg_none!"
+msgstr  "Не могу использовать множественный аргумент с типом arg_none!"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:363
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:283
 #, c-format
-msgid "Need argument with %s type\n"
-msgstr "Нужен аргумент с типом %s\n"
+msgid   "double long arguments: --%s"
+msgstr  "двойной длинный аргумент: --%s"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:433
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:289
 #, c-format
-msgid " (can occur multiple times)"
-msgstr " (может встречаться несколько раз)"
+msgid   "double short arguments: -%c"
+msgstr  "двойной короткий аргумент: -%c"
+
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:364
+#, c-format
+msgid   "Need argument with %s type\n"
+msgstr  "Нужен аргумент с типом %s\n"
+
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:434
+#, c-format
+msgid   " (can occur multiple times)"
+msgstr  " (может встречаться несколько раз)"
 
 #. print only one message
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:457
-msgid "sl_showhelp(): option index out of range"
-msgstr "sl_showhelp(): номер опции вне допустимого диапазона"
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:458
+msgid   "sl_showhelp(): option index out of range"
+msgstr  "sl_showhelp(): номер опции вне допустимого диапазона"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:464
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:471
+#, fuzzy, c-format
+msgid   "Usage: %s [arguments]\n"
+        "\n"
+msgstr  "Использование: %s [аргументы]\n"
+
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:560
 #, c-format
-msgid "Usage: %s [arguments]\n"
-msgstr "Использование: %s [аргументы]\n"
+msgid   "Wrong parameter: %s"
+msgstr  "Неправильный параметр: %s"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:557
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:564
 #, c-format
-msgid "Wrong parameter: %s"
-msgstr "Неправильный параметр: %s"
+msgid   "%s: need argument!"
+msgstr  "%s: нужен аргумент!"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:561
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:568
 #, c-format
-msgid "%s: need argument!"
-msgstr "%s: нужен аргумент!"
+msgid   "Wrong argument \"%s\" of parameter \"%s\""
+msgstr  "Неправильный аргумент \"%s\" параметра \"%s\""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/parseargs.c:565
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:144
+msgid   "Server disconnected"
+msgstr  "Сервер отключился"
+
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:457
+msgid   "Can't start server handlers thread"
+msgstr  "Не могу запустить поток сервера"
+
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:532
+msgid   "Limit of connections reached"
+msgstr  "Достигнут предел количества соединений"
+
+#. check for errors
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:582
 #, c-format
-msgid "Wrong argument \"%s\" of parameter \"%s\""
-msgstr "Неправильный аргумент \"%s\" параметра \"%s\""
-
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:141
-msgid "Server disconnected"
-msgstr "Сервер отключился"
-
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:445
-msgid "Can't start server handlers thread"
-msgstr "Не могу запустить поток сервера"
-
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:517
-msgid "Limit of connections reached"
-msgstr "Достигнут предел количества соединений"
+msgid   "Socket error (revents=0x%x) for fd=%d"
+msgstr  "Ошибка сокета (revents=0x%x) у fd=%d"
 
 #. check for RB overflow
 #. -1 - buffer empty (can't be), -2 - buffer overflow
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:570
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:571
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:597
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:598
 #, c-format
-msgid "Server thread: ring buffer overflow for fd=%d"
-msgstr "Поток сервера: переполнение кольцевого буфера клиента fd=%d"
+msgid   "Server thread: ring buffer overflow for fd=%d"
+msgstr  "Поток сервера: переполнение кольцевого буфера клиента fd=%d"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:585
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:617
 #, c-format
-msgid "Server thread: can't write data to ringbuffer: overflow from fd=%d"
-msgstr "Поток сервера: не могу записать данные в кольцевой буфер, переполнение от fd=%d"
+msgid   "Server thread: can't write data to ringbuffer: overflow from fd=%d"
+msgstr  "Поток сервера: не могу записать данные в кольцевой буфер, "
+        "переполнение от fd=%d"
 
 #. buffer overflow
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:597
-#, c-format
-msgid "Server thread: buffer overflow from fd=%d"
-msgstr "Поток сервера: переполнение буфера от fd=%d"
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:643
+#, fuzzy, c-format
+msgid   "Server thread: buffer overflow from fd=%d [bufsize=%zd; datalen=%zd]"
+msgstr  "Поток сервера: переполнение буфера от fd=%d"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:727
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:763
 #, c-format
-msgid "UNIX socket path too long: %s"
-msgstr "Путь к UNIX-сокету слишком длинный: %s"
+msgid   "UNIX socket path too long: %s"
+msgstr  "Путь к UNIX-сокету слишком длинный: %s"
 
 #. never reached
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:769
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:805
 #, c-format
-msgid "Unsupported socket type %d"
-msgstr "Неподдерживаемый тип сокета %d"
+msgid   "Unsupported socket type %d"
+msgstr  "Неподдерживаемый тип сокета %d"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:87
 #, c-format
-msgid "Wrong USART format \"%s\"; use NPS, where N: 5..8; P: N/E/O/1/0, S: 1/2"
-msgstr "Неправильный формат USART \"%s\"; используйте NPS, где N: 5..8; P: N/E/O/1/0, S: 1/2 "
+msgid   "Wrong USART format \"%s\"; use NPS, where N: 5..8; P: N/E/O/1/0, S: "
+        "1/2"
+msgstr  "Неправильный формат USART \"%s\"; используйте NPS, где N: 5..8; P: N/"
+        "E/O/1/0, S: 1/2 "
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:105
 #, c-format
-msgid "Can't use port %s"
-msgstr "Не могу использовать порт %s"
+msgid   "Can't use port %s"
+msgstr  "Не могу использовать порт %s"
 
 #. Get settings
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:111
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:131
-msgid "Can't get old TTY settings"
-msgstr "Не могу получить старые настройки TTY"
+msgid   "Can't get old TTY settings"
+msgstr  "Не могу получить старые настройки TTY"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:125
-msgid "Can't apply new TTY settings"
-msgstr "Не могу применить новые настройки TTY"
+msgid   "Can't apply new TTY settings"
+msgstr  "Не могу применить новые настройки TTY"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:138
-msgid "Can't do exclusive open"
-msgstr "Не могу эксклюзивно открыть файл"
+msgid   "Can't do exclusive open"
+msgstr  "Не могу эксклюзивно открыть файл"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:174
-msgid "Port name is missing"
-msgstr "Пропущен номер порта"
+msgid   "Port name is missing"
+msgstr  "Пропущен номер порта"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:175
 #, c-format
-msgid "Wrong speed %d"
-msgstr "Неправильная скорость %d"
+msgid   "Wrong speed %d"
+msgstr  "Неправильная скорость %d"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:188
-msgid "Need non-zero buffer for TTY device"
-msgstr "Нужен непустой буфер для устройства TTY"
+msgid   "Need non-zero buffer for TTY device"
+msgstr  "Нужен непустой буфер для устройства TTY"
 
 #. Get settings
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:225
-msgid "Can't get current TTY settings"
-msgstr "Не могу получить текущие настройки TTY"
+msgid   "Can't get current TTY settings"
+msgstr  "Не могу получить текущие настройки TTY"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/term2.c:228
 #, c-format
-msgid "Can't set exact speed %d"
-msgstr "Не могу установить точную скорость %d"
+msgid   "Can't set exact speed %d"
+msgstr  "Не могу установить точную скорость %d"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:198
-msgid "Can't open /dev/random"
-msgstr "Не могу открыть /dev/random"
+msgid   "Can't open /dev/random"
+msgstr  "Не могу открыть /dev/random"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:202
-msgid "Can't read /dev/random"
-msgstr "Не могу читать /dev/random"
+msgid   "Can't read /dev/random"
+msgstr  "Не могу читать /dev/random"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:255
-msgid "No filename given!"
-msgstr "Не задано имя файла!"
+msgid   "No filename given!"
+msgstr  "Не задано имя файла!"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:259
 #, c-format
-msgid "Can't open %s for reading"
-msgstr "Не могу открыть %s для чтения"
+msgid   "Can't open %s for reading"
+msgstr  "Не могу открыть %s для чтения"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:263
 #, c-format
-msgid "Can't stat() %s"
-msgstr "Не могу запустить stat() для %s"
+msgid   "Can't stat() %s"
+msgstr  "Не могу запустить stat() для %s"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:269
 #, c-format
-msgid "File %s is empty"
-msgstr "Файл %s пуст"
+msgid   "File %s is empty"
+msgstr  "Файл %s пуст"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:274
-msgid "Mmap error for input"
-msgstr "Ошибка mmap() для входа"
+msgid   "Mmap error for input"
+msgstr  "Ошибка mmap() для входа"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:278
-msgid "Can't close mmap'ed file"
-msgstr "Не могу закрыть mmap'нутый файл"
+msgid   "Can't close mmap'ed file"
+msgstr  "Не могу закрыть mmap'нутый файл"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:292
-msgid "Can't munmap"
-msgstr "Не могу выполнить munmap()"
+msgid   "Can't munmap"
+msgstr  "Не могу выполнить munmap()"
 
 #: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:347
-msgid "Can't setup console"
-msgstr "Не могу настроить консоль"
+msgid   "Can't setup console"
+msgstr  "Не могу настроить консоль"
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:540
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:546
 #, c-format
-msgid "Can't lock log %s"
-msgstr "Не могу блокировать лог %s"
+msgid   "Can't lock log %s"
+msgstr  "Не могу блокировать лог %s"
