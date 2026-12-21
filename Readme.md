@@ -1,7 +1,12 @@
-# `libusefull_macros` - A collection of useful C snippets for Linux
+# `usefull_macros` (Snippets Library)
+
+A lightweight, dependency-free C library providing essential utilities for Linux systems
+programming: command-line and configuration file parsing, thread-safe ring buffers, IPv4/UNIX
+socket servers with built-in HTTP GET/POST parsing, non-canonical serial port I/O with custom
+baudrates, daemonization, logging, FIFO/LIFO lists, and memory-mapped file helpers.
 
 **Version:** 0.3.6  
-**Author:** Edward V. Emelianov (<edward.emelianoff@gmail.com>)  
+**Author:** Edward V. Emelianov (<edward.emelianoff@gmail.com>, <eddy@sao.ru>)  
 **License:** GPLv3+  
 **Repository:** [github.com/eddyem/snippets_library](https://github.com/eddyem/snippets_library)
 
@@ -9,7 +14,7 @@
 
 ## Table of Contents
 
-1. [Overview](#overview)
+1. [Features](#features)
 2. [Installation](#installation)
     - [Building from source](#building-from-source)
     - [CMake options](#cmake-options)
@@ -40,54 +45,92 @@
 
 ---
 
-## Overview
+## Features
 
-`libusefull_macros` is a C shared library that bundles many frequently needed utility routines for
-Linux application development. It covers:
+* **Command-Line & Suboption Parser (`parseargs.c`)**:
+  * Wrapper around `getopt_long` supporting short-only, long-only, optional, and repeatable 
+    (`MULT_PAR`) arguments.
+  * Built-in type conversion and validation (`arg_int`, `arg_longlong`, `arg_float`, `arg_double`, 
+    `arg_string`, `arg_none`, `arg_function`).
+  * Suboption parsing (`sl_get_suboption()`) for key-value lists 
+    (e.g., `--camera="width=1920,height=1080,autoexp"`).
+  * Automatic sorted `--help` generation with customizable header (`sl_helpstring()`).
+* **Configuration Files (`config.c`)**:
+  * Reads `key = value` configuration files using the same `sl_option_t` structures as CLI arguments
+    (`sl_conf_readopts()`).
+  * Supports `#` comments, whitespace trimming, quote stripping (`sl_remove_quotes()`), and dumping
+    active options back to text (`sl_print_opts()`).
+* **Thread-Safe Ring Buffer (`ringbuffer.c`)**:
+  * Mutex-protected circular buffer (`sl_ringbuffer_t`) for both text lines (`sl_RB_readline()`,
+    `sl_RB_writestr()`) and binary framing (`sl_RB_write()`, `sl_RB_read()`, `sl_RB_readto()`, 
+    `sl_RB_putbyte()`, `sl_RB_hasbyte()`).
+* **Sockets & Built-in HTTP/TCP Server (`socket.c`)**:
+  * Unified API for IPv4 TCP (`SOCKT_NET`, `SOCKT_NETLOCAL`) and filesystem/abstract UNIX domain
+    sockets (`SOCKT_UNIX`, `@name` or `\0name`).
+  * Multi-client `poll()`-based server thread (`sl_sock_run_server()`) with 
+    `POLLIN | POLLRDHUP | POLLERR | POLLHUP` lifecycle tracking, connection/disconnection callbacks,
+    client limits (`SL_DEF_MAXCLIENTS`), and broadcast (`sl_sock_sendall()`).
+  * Built-in key-value dispatcher (`sl_sock_hitem_t`) supporting raw TCP commands, indexed keys
+    (`key0`, `key[1]`, `key(2)`, `key{3}`), typed variables with modification timestamps
+    (`sl_sock_int_t`, `sl_sock_double_t`, `sl_sock_string_t`), and HTTP `GET`/`POST` query parsing.
+* **Serial Port I/O (`term2.c`)**:
+  * Non-canonical serial communication via Linux `termios2` (`TCGETS2`/`TCSETS2`) supporting 
+    arbitrary baudrates (`BOTHER`), custom frame formats (`5..8` data bits, `N/E/O/1/0` parity,
+    `1/2` stop bits via `sl_tty_setformat()`), configurable `select()` timeouts (`sl_tty_tmout()`),
+    and disconnect detection.
+* **Daemonization & Process Control (`daemon.c`)**:
+  * Single-instance enforcement via PID files and `/proc` scanning (`sl_check4running()`) with an
+    overridable weak handler (`sl_iffound_deflt()`).
+  * Standard (`sl_daemonize()`) and forking (`sl_daemonize_fork()`) daemon helpers.
+* **Logging & System Utilities (`usefull_macros.c`, `fifo_lifo.c`, `sorting.c`)**:
+  * File logging with `flock()` synchronization, log levels (`LOGLEVEL_NONE` .. `LOGLEVEL_ANY`),
+    timestamps, and convenience macros (`OPENLOG`, `LOGERR`, `LOGWARN`, `LOGMSG`, `LOGDBG`, `LOG*ADD`).
+  * Memory-mapped file wrapper (`sl_mmap()`, `sl_munmap()`), safe numeric string parsers 
+    (`sl_str2i()`, `sl_str2ll()`, `sl_str2d()`), non-blocking descriptor polling
+    (`sl_canread()`, `sl_canwrite()`), non-echo console input 
+    (`sl_setup_con()`, `sl_read_con()`, `sl_getchar()`), colored TTY output 
+    (`red()`, `green()`, `WARN()`, `ERR()`), FIFO/LIFO linked lists, and `qsort` comparators.
 
-- Colored, locale-aware terminal output
-- Safe memory allocation and memory-mapped file I/O
-- GNU `getopt_long`-style command-line argument parsing with type-safe callbacks
-- INI-like configuration file reading/writing
-- Daemonization with PID-file management
-- Thread-safe ring buffer for producer-consumer patterns
-- FIFO/LIFO linked list
-- TCP and UNIX socket server/client framework with built-in HTTP parsing and key-value handler dispatch
-- Serial port (TTY) management with non-standard baud rates
-- File-based logging with multiple severity levels
-- `gettext` integration for internationalization
 
 All public identifiers are prefixed with `sl_` (for "snippets library") to avoid naming collisions.
 
 ---
 
-## Installation
+## Building & Installation
+
+### Requirements
+* C compiler with GNU C extensions (`gcc` or `clang`)
+* CMake >= 4.0
+* POSIX Threads (`pthread`) and math library (`libm`)
+* `gettext` (optional, disable with `-DNOGETTEXT=ON`)
 
 ### Building from source
 
 ```bash
-git clone https://github.com/eddyem/snippets_library.git
+git clone --depth=1 https://github.com/eddyem/snippets_library.git
 cd snippets_library
 mkdir build && cd build
 cmake ..
 make -j$(nproc)
-make install
+su -c "make install"
 ```
 
 The build produces a shared library `libusefull_macros.so` and a pkg-config file.
 
 ### CMake options
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DEBUG=1` | off | Build with `-Wextra -Wall -Werror` and enable debug output |
-| `EXAMPLES=1` | off | Build example programs in the `examples/` subdirectory |
-| `NOGETTEXT` | not set | Disable gettext integration |
+| Option | Default | Description |
+| :--- | :---: | :--- |
+| `-DEXAMPLES=ON` | `OFF` | Build all example executables in `examples/` |
+| `-DDEBUG=ON` | `OFF` | Enable `Debug` build (`-Wall -Wextra -Werror`, `DBG()` output, `.po`/`.mo` generation) |
+| `-DNOGETTEXT=ON` | `OFF` | Disable `gettext` localization support |
+| `-DLOCALEDIR=/path` | `<prefix>/share/locale` | Custom directory for compiled translation files |
+
 
 Example:
 
 ```bash
-cmake .. -DDEBUG=1 -DEXAMPLES=1
+cmake .. -DDEBUG=on -DEXAMPLES=on
 ```
 
 ### Linking
@@ -169,24 +212,14 @@ back to plain `printf`.
 ### Error & Warning Macros
 
 ```c
-#define ERR(...)   // print errno + message, then exit(9)
-#define ERRX(...)  // print message (no errno), then exit(9)
+#define ERR(...)   // print errno + message, then exit(1)
+#define ERRX(...)  // print message (no errno), then exit(1)
 #define WARN(...)  // print errno + message, continue
 #define WARNX(...) // print message (no errno), continue
 ```
 
 These use the `_WARN` function pointer (respects colored output). They automatically include the
 current `errno` value when using `ERR`/`WARN`.
-
-The default signal handler for `ERR`/`ERRX` is `signals(9)`, which simply calls `exit(9)`. You can
-override the `signals` function since it is declared `__attribute__((weak))`:
-
-```c
-void signals(int sig) {
-    // custom cleanup
-    exit(sig);
-}
-```
 
 **Debug macros** (active only when `-DEBUG` is defined):
 
@@ -217,8 +250,8 @@ FREE(ptr)               // free and set to NULL
 
 ```c
 typedef struct { char *data; size_t len; } sl_mmapbuf_t;
-sl_mmapbuf_t *sl_mmap(char *filename);
-void sl_munmap(sl_mmapbuf_t *b);
+sl_mmapbuf_t *sl_mmap(const char *filename);
+void sl_munmap(sl_mmapbuf_t **b);
 ```
 
 Maps a file read-only into memory; `sl_munmap` unmaps and frees the structure.
@@ -247,7 +280,7 @@ number of pairs removed (0 if none).
 - Returns `0` if the line is empty or a comment (starts with `#`).
 - Returns `1` if only a key is present.
 - Returns `2` if both key and value are found.
-- Ignores inline comments, strips surrounding whitespace and quotes.
+- Ignores inline `#` comments, strips surrounding whitespace and quotes.
 
 ---
 
@@ -259,8 +292,9 @@ int sl_str2ll(long long *num, const char *str);
 int sl_str2d(double *num, const char *str);
 ```
 
-Safe `strtol`/`strtod` wrappers. Return `TRUE` (1) on success, `FALSE` (0) on failure. The output
-pointer may be `NULL` to only check validity.
+Strict `strtoll`/`strtod` wrappers that reject empty strings, trailing garbage characters, and
+integer/floating-point overflows (`ERANGE`, `INT_MIN`..`INT_MAX`). Return `TRUE` (`1`) on success,
+`FALSE` (`0`) on failure. The output pointer num may be `NULL` to validate syntax only.
 
 ---
 
@@ -283,7 +317,7 @@ int ch = sl_getchar();
 sl_restore_con();
 ```
 
-**Important:** These functions are **not thread-safe** - they use a global `struct termios2`.
+**Important:** these functions modify a static global `struct termios2` and are **not thread-safe**.
 
 ---
 
@@ -304,7 +338,9 @@ void sl_deletelog(sl_log_t **log);
 int sl_putlogt(int timest, sl_log_t *log, sl_loglevel_e lvl, const char *fmt, ...);
 ```
 
-A "global" log is managed through the pointer `sl_globlog`:
+If `prefix `is non-zero, each entry is prefixed with a level tag (e.g. `[ERR]`).
+
+A "global" log is managed through `sl_globlog`:
 
 ```c
 extern sl_log_t *sl_globlog;
@@ -315,14 +351,13 @@ Convenience macros (write to `sl_globlog`):
 | Macro | Meaning |
 |-------|---------|
 | `OPENLOG(path, level, prefix)` | Open global log |
-| `LOGERR(...)` | Error with timestamp |
-| `LOGERRADD(...)` | Error without timestamp |
-| `LOGWARN(...)` / `LOGWARNADD(...)` | Warning |
-| `LOGMSG(...)` / `LOGMSGADD(...)` | Message |
-| `LOGDBG(...)` / `LOGDBGADD(...)` | Debug |
+| `LOGERR(...)` / `LOGERRADD(...)` | Error with / without timestamp |
+| `LOGWARN(...)` / `LOGWARNADD(...)` | Warning with / without timestamp |
+| `LOGMSG(...)` / `LOGMSGADD(...)` | Message with / without timestamp |
+| `LOGDBG(...)` / `LOGDBGADD(...)` | Debug with / without timestamp |
 
-Timestamps use format `YYYY/MM/DD-HH:MM:SS`. Each log call locks the file with `flock` for
-concurrent access.
+Timestamps use format `YYYY/MM/DD-HH:MM:SS`. Each write locks the file descriptor via
+`flock(LOCK_EX)` to prevent interleaved lines across threads or processes.
 
 ---
 
@@ -330,11 +365,12 @@ concurrent access.
 
 Built on top of `getopt_long`. Supports:
 
-- Short and long options
-- Required, optional, and no arguments
-- Multiple occurrences of the same option (multi-parameters)
-- Six data types: `int`, `long long`, `double`, `float`, `char*`, and function callback
-- Automatic help generation
+- Short-only, long-only, and combined options.
+- No-argument (`NO_ARGS`), required-argument (`NEED_ARG`), optional-argument (`OPT_ARG`), 
+    and repeatable (`MULT_PAR`) flags.
+- Built-in types: `arg_none`, `arg_int`, `arg_longlong`, `arg_double`, `arg_float`, `arg_string`,
+    and `arg_function`.
+- Automatic alphabetically sorted `--help` generation.
 
 **Option descriptor:**
 
@@ -351,10 +387,11 @@ typedef struct {
 } sl_option_t;
 ```
 
-**Helper macro:**
+**Helper macros:**
 
 ```c
 #define APTR(x) ((void*)x)
+#define end_option {0, 0, 0, 0, 0, 0, 0} 
 ```
 
 **Functions:**
@@ -367,8 +404,20 @@ void sl_showhelp(int oindex, sl_option_t *options);
 void sl_helpstring(char *s);  // customize help header
 ```
 
-After calling `sl_parseargs`, `argc` and `argv` are updated to point to remaining non-option
-arguments.
+After `sl_parseargs()` returns, `*argc` and `*argv` are shifted to point to remaining positional
+(non-option) arguments.
+
+**Multi-parameters** (`MULT_PAR`): options that may appear multiple times. The library allocates a
+`NULL`-terminated array of pointers, each pointing to a newly allocated value. For `arg_string`,
+each element is a pointer to a `strdup`'d string; for numeric types, each is a pointer to a
+heap-allocated number.
+
+**Function callback** (`arg_function`): the callback must have signature `int (*fn)(void *arg)` and
+receives a `strdup`'d argument string. Should return `TRUE` on success or `FALSE` to trigger 
+help/error handling.
+
+**Custom help function:** pass a function pointer to `sl_parseargs_hf` to handle errors differently
+than the default `sl_showhelp` (which calls `exit(-1)`).
 
 **Example:**
 
@@ -388,22 +437,12 @@ int main(int argc, char **argv) {
 }
 ```
 
-**Multi-parameters** (`MULT_PAR`): Options that may appear multiple times. The library allocates a
-`NULL`-terminated array of pointers, each pointing to a newly allocated value. For `arg_string`,
-each element is a pointer to a `strdup`'d string; for numeric types, each is a pointer to a
-heap-allocated number.
-
-**Function callback** (`arg_function`): The callback must have signature `int (*fn)(void *arg)` and
-receives a `strdup`'d argument string.
-
-**Custom help function:** Pass a function pointer to `sl_parseargs_hf` to handle errors differently
-than the default `sl_showhelp` (which calls `exit(-1)`).
-
 ---
 
 ### Configuration Files
 
-Reads key-value pairs from a file and treats them as command-line options.
+Reads `key = value` pairs from a configuration file and feeds them through the same `sl_option_t` table
+used for CLI arguments:
 
 ```c
 int sl_conf_readopts(const char *filename, sl_option_t *options);
@@ -426,28 +465,43 @@ Each non-comment line is converted to `--key=value` (or `--key` if no value) and
 `sl_print_opts` generates a string representation of current option values (useful for debugging or
 saving state). The returned string must be freed with `free()`.
 
+Example configuration file:
+```ini
+Server settings
+port = 8080
+local
+logfile = "/var/log/myapp.log"
+```
+
+
 ---
 
 ### Daemon Support
 
 ```c
-int sl_daemonize(void);
+int sl_daemonize();
+int sl_daemonize_fork();
 void sl_check4running(char *selfname, char *pidfilename);
 char *sl_getPSname(pid_t pid);
 void sl_iffound_deflt(pid_t pid);  // WEAK - overridable
 ```
 
 `sl_daemonize()`:
-- `chdir("/")`
-- `umask(0)`
-- Closes stdin/stdout/stderr, reopens to `/dev/null`
-- Ignores `SIGHUP`
-- Returns 0 on success, -1 on failure
+- `setsid()`;
+- `chdir("/")`;
+- `umask(0)`;
+- closes stdin/stdout/stderr, reopens to `/dev/null`;
+- ignores `SIGHUP`;
+- returns 0 on success, -1 on failure.
+
+`sl_daemonize_fork()`:
+- `fork()` and kill master process;
+- run `sl_daemonize()`.
 
 `sl_check4running()`:
 - Checks a PID file and `/proc` for a running process with the same name.
-- If found, calls `sl_iffound_deflt` (by default prints a message and exits).
-- Otherwise writes its own PID to the PID file.
+- If found, calls `sl_iffound_deflt(pid)` (by default prints a message and exits).
+- Otherwise writes its own PID to `pidfilename`.
 
 Override `sl_iffound_deflt` in your application (it is `__attribute__((weak))`):
 
@@ -507,23 +561,27 @@ ssize_t sl_RB_hasbyte(sl_ringbuffer_t *b, uint8_t byte);
 
 Key behaviors:
 
-- `sl_RB_readline` reads up to and including a newline (`\n`), replaces `\n` with `\0`.
-- `sl_RB_readto` reads until (and including) a specified byte.
-- `sl_RB_writestr` ensures the string ends with `\n` before writing.
+- `sl_RB_readline()` reads up to and including a newline (`\n`), replaces `\n` with `\0`.
+- `sl_RB_readto()` reads until (and including) a specified byte.
+- `sl_RB_writestr()` ensures the string ends with `\n` before writing.
+- `sl_RB_hasbyte()` returns the byte offset of `byte` from `head`, or `-1` if not found
 - All read/write operations are atomic with respect to the mutex.
 
 ---
 
 ### TCP / UNIX Socket Server & Client
 
-A high-level socket framework supporting TCP and UNIX domain sockets, with built-in HTTP method
-detection.
+A high-level IPv4 TCP (`AF_INET`) and UNIX domain socket framework with automatic key-value command
+dispatching and built-in HTTP `GET`/`POST` support.
 
 **Socket types:**
 
 ```c
 typedef enum { SOCKT_UNIX, SOCKT_NETLOCAL, SOCKT_NET } sl_socktype_e;
 ```
+
+Defines UNIX-socket, local INET socket (listens for `127.0.0.1:port`) and common INET socket (listens 
+for `0.0.0.0:port`). IPv6 is prohibited.
 
 **Creating and destroying:**
 
@@ -535,9 +593,9 @@ void sl_sock_delete(sl_sock_t **sock);
 ```
 
 - `path` for UNIX sockets: file path; prefix with `\0` or `@` for abstract namespace.
-- `path` for INET sockets: `"host:port"` (client) or `":port"` (server).
+- `path` for INET sockets: `"host:port"` (client/server), `"port"` or `":port"` (server).
 - `handlers`: `NULL`-terminated array of key-value handlers (see below).
-- `bufsiz`: internal ring buffer size (minimum 256).
+- `bufsiz`: internal ring buffer size (`<= 0` selects default).
 
 **Sending data:**
 
@@ -545,7 +603,7 @@ void sl_sock_delete(sl_sock_t **sock);
 ssize_t sl_sock_sendbinmessage(sl_sock_t *socket, const uint8_t *msg, size_t l);
 ssize_t sl_sock_sendstrmessage(sl_sock_t *socket, const char *msg);
 ssize_t sl_sock_sendbyte(sl_sock_t *socket, uint8_t byte);
-int sl_sock_sendall(sl_sock_t *sock, uint8_t *data, size_t len); // server only
+int sl_sock_sendall(sl_sock_t *sock, const uint8_t *data, size_t len); // server only
 ```
 
 **Reading (client):**
@@ -626,6 +684,9 @@ parameters are URL-decoded and dispatched; `POST` data is accumulated and then p
 
 ### Serial Port (TTY)
 
+Non-canonical serial port I/O using Linux termios2 (`TCGETS2`/`TCSETS2`) to support arbitrary
+non-standard baudrates (`BOTHER`):
+
 ```c
 typedef struct {
     char *portname;
@@ -644,7 +705,7 @@ sl_tty_t *sl_tty_open(sl_tty_t *d, int exclusive);
 int sl_tty_read(sl_tty_t *d);
 int sl_tty_write(int comfd, const char *buff, size_t length);
 void sl_tty_close(sl_tty_t **descr);
-int sl_tty_tmout(double usec);
+int sl_tty_tmout(sl_tty_t *d, double usec);
 ```
 
 Format string: three characters - data bits (5-8), parity (N/E/O/0/1), stop bits (1/2). Example:
@@ -727,23 +788,36 @@ With `qsort()` you can use these functions:
 
 ## Examples
 
-The repository includes several example programs in the `examples/` directory:
+When built with `-DEXAMPLES=ON`, the following executables are produced in `build/examples/`:
 
-| Example | Demonstrates |
-|---------|-------------|
-| `helloworld` | Minimal usage: `sl_init`, colored output, `sl_setup_con`/`sl_getchar`/`sl_restore_con` |
-| `options` + `cmdlnopts` | Full command-line parsing with all types, logging, serial port, signals |
-| `conffile` | Configuration file reading, `sl_print_opts`, multi-parameters |
-| `fifo` | LIFO and FIFO list operations |
-| `ringbuffer` | Ring buffer creation, line reading, overflow handling |
-| `clientserver` | Socket server/client with custom handlers, bit flags, logging |
-| `daemon` | Daemonization, PID file, child process monitoring |
+| Example | Source File(s) | Description |
+| :--- | :--- | :--- |
+| `helloworld` | `helloworld.c` | Non-canonical, no-echo single-key console input (`sl_setup_con`, `sl_getchar`). |
+| `options` | `options.c`, `cmdlnopts.c` | Full CLI parsing (`MULT_PAR`, long/short-only opts), PID-file locking, logging, and interactive serial terminal. |
+| `suboptions` | `suboptions.c` | Compound `--key=k1=v1,k2=v2` parsing (`sl_get_suboption`) and custom `arg_function` callbacks. |
+| `conffile` | `conffile.c`, `confexample.conf` | Reading configuration files into `sl_option_t` arrays (`sl_conf_readopts`) and formatting option dumps (`sl_print_opts`). |
+| `fifo` | `fifo.c` | Stack (LIFO via `sl_list_push`) and queue (FIFO via `sl_list_push_tail`) operations. |
+| `ringbuffer` | `ringbuffer.c` | Interactive line-buffered text ring buffer (`sl_RB_writestr`, `sl_RB_readline`). |
+| `rb_binary` | `rb_binary.c` | Multi-threaded Producer–Consumer binary framing with delimiter extraction (`sl_RB_write`, `sl_RB_putbyte`, `sl_RB_readto`). |
+| `mmap_files` | `mmap_files.c` | Memory-mapped file inspection (`sl_mmap`), strict number parsing (`sl_str2ll`, `sl_str2d`), `qsort` comparators (`sl_cmpint`, `sl_cmpdouble`), and `sl_canread` timeout check. |
+| `serial` | `serial.c` | Serial port reader supporting custom baudrates, frame formats (`8N1`, `7E2`, `8O1`), read timeouts, and disconnect detection. |
+| `daemon` | `daemon.c` | Daemonization (`sl_daemonize`), duplicate process check (`sl_check4running`), and child process supervision. |
+| `sort` | `sort.c` | Command-line string sorting using `sl_cmpstring`. |
+| `clientserver` | `clientserver.c` | Interactive TCP/UNIX client and multi-client server with key-number handlers (`flags[bit]`) and broadcast (`sl_sock_sendall`). |
+| `httpserver` | `httpserver.c` | HTTP `GET`/`POST` and raw TCP server exposing timestamped parameters and indexed channels. |
 
-Build examples with:
 
+### Quick Test: `httpserver`
 ```bash
-cmake .. -DEXAMPLES=1
-make
+./examples/httpserver -p 12345 -L
+```
+In another terminal:
+```bash
+curl "http://127.0.0.1:12345/help"
+curl -4 "http://localhost:4546/counter=42&gain=2.75&label=test+run&ch[2]=4.2"
+curl -4 "http://localhost:4546/status"
+curl -4 -X POST -d "counter=100&ch=1.1" "http://localhost:4546/"
+
 ```
 
 ---
@@ -765,8 +839,10 @@ expected in the `locale/` directory. The library generates `.po` and `.mo` files
 
 - **Ring buffer:** all operations are protected by a `pthread_mutex_t`.
 - **Logging:** file writes are guarded with `flock(LOCK_EX)`.
-- **Sockets:** server thread uses `poll()`; client read thread is separate; send operations lock the socket mutex.
-- **Console I/O:** `sl_setup_con`/`sl_read_con`/`sl_getchar`/`sl_restore_con` are **not** thread-safe (global terminal state).
+- **Sockets:** server thread uses `poll()`; client read thread is separate; send operations lock
+    the socket mutex.
+- **Console I/O:** `sl_setup_con`/`sl_read_con`/`sl_getchar`/`sl_restore_con` are **not** 
+    thread-safe (global terminal state).
 
 ---
 

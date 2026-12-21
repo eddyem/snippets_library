@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 12:27+0300\n"
+"POT-Creation-Date: 2026-12-21 16:39+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -171,13 +171,13 @@ msgstr ""
 msgid "Server thread: buffer overflow from fd=%d [bufsize=%zd; datalen=%zd]"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:763
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:775
 #, c-format
 msgid "UNIX socket path too long: %s"
 msgstr ""
 
 #. never reached
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:805
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/socket.c:818
 #, c-format
 msgid "Unsupported socket type %d"
 msgstr ""
@@ -229,50 +229,50 @@ msgstr ""
 msgid "Can't set exact speed %d"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:198
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:189
 msgid "Can't open /dev/random"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:202
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:193
 msgid "Can't read /dev/random"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:255
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:246
 msgid "No filename given!"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:259
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:250
 #, c-format
 msgid "Can't open %s for reading"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:263
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:254
 #, c-format
 msgid "Can't stat() %s"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:269
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:260
 #, c-format
 msgid "File %s is empty"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:274
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:265
 msgid "Mmap error for input"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:278
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:269
 msgid "Can't close mmap'ed file"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:292
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:283
 msgid "Can't munmap"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:347
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:338
 msgid "Can't setup console"
 msgstr ""
 
-#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:546
+#: /home/eddy/Yandex.Disk/Projects/snippets_library/usefull_macros.c:537
 #, c-format
 msgid "Can't lock log %s"
 msgstr ""

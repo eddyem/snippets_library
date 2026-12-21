@@ -720,18 +720,30 @@ static char *convunsname(const char *path, socklen_t *nbytes){
  * @param service (o) - pointer to `char *` - port ("service")
  */
 static void mknodeservice(const char *path, char **node, char **service){
-    if(!path || !node || !service) return;
+    if(!path) return;
     char *delim = strchr((char*)path, ':');
-    if(!delim){
-        *service = strdup(path); // only port
+    if(!delim){ // only port
+        if(service){
+            DBG("only port");
+            FREE(*service);
+            *service = strdup(path);
+        }
         return;
     }
     if(delim != path){
         size_t l = delim - path;
-        *node = MALLOC(char, l + 1);
-        strncpy(*node, path, l);
+        if(node){
+            DBG("get node");
+            FREE(*node);
+            *node = MALLOC(char, l + 1);
+            strncpy(*node, path, l);
+        }
     }
-    *service = strdup(delim + 1);
+    if(service){
+        DBG("fill serv");
+        FREE(*service);
+        *service = strdup(delim + 1);
+    }
 }
 
 /**
@@ -783,8 +795,9 @@ int sl_sock_open(sl_socktype_e type, const char *path, int isserver, int ai_sock
         DBG("SOCKT_%s", (type == SOCKT_NET) ? "NET" : "NETLOCAL");
         char *node = NULL, *service = NULL;
         mknodeservice(path, &node, &service);
+        ai.ai_flags = AI_NUMERICSERV | AI_ADDRCONFIG;
         if(isserver){
-            ai.ai_flags = AI_PASSIVE;
+            ai.ai_flags |= AI_PASSIVE;
             if(type == SOCKT_NETLOCAL){
                 FREE(node);
                 node = strdup("127.0.0.1");
@@ -854,6 +867,15 @@ static sl_sock_t *sl_sock_run(sl_socktype_e type, const char *path, sl_sock_hite
     int sock = sl_sock_open(type, path, isserver, 0);
     if(sock < 0) return NULL;
     sl_sock_t *s = MALLOC(sl_sock_t, 1);
+    char *node = NULL;
+    mknodeservice(path, &node, NULL);
+    if(node){
+        if(0 == strcmp(node, "127.0.0.1") || 0 == strcmp(node, "localhost")){
+            DBG("change socket type to NETLOCAL");
+            type = SOCKT_NETLOCAL;
+        }
+        FREE(node);
+    }
     s->type = type;
     s->fd = sock;
     s->rthread = 0;

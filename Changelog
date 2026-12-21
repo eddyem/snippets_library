@@ -1,3 +1,15 @@
+Mon 21 Dec 2026
+VERSION 0.3.7
+- added examples:
+  - httpserver.c - another server example of using POST/GET requests processing
+  - mmap_files.c - examples of using sl_mmap, sl_str2ll/sl_str2d and sl_canread
+  - rb_binary.c - binary ring buffer example
+  - suboptions.c - test of varuios suboptions
+  - serial.c - test for sl_tty* functions
+- changed:
+  - sl_mmapbuf_t *sl_mmap(const char *filename) - was (char *filename)
+  - void sl_munmap(sl_mmapbuf_t **b) - was (sl_mmapbuf_t *b)
+
 Wed 16 Dec 17:06:57 MSK 2026
 - A lot of bugs fixed.
 - Added function `int sl_daemonize_fork()` for daemons that don't run by openrc/sysvinit.

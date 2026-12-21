@@ -81,7 +81,6 @@
  */
 // global error
 extern int globErr;
-void WEAK signals(int sig);
 #define ERR(...) do{globErr=errno; _WARN(__VA_ARGS__); exit(1);}while(0)
 #define ERRX(...) do{globErr=0; _WARN(__VA_ARGS__); exit(1);}while(0)
 #define WARN(...) do{globErr=errno; _WARN(__VA_ARGS__);}while(0)
@@ -134,8 +133,9 @@ typedef struct{
     char *data;
     size_t len;
 } sl_mmapbuf_t;
-sl_mmapbuf_t *sl_mmap(char *filename);
-void sl_munmap(sl_mmapbuf_t *b);
+
+sl_mmapbuf_t *sl_mmap(const char *filename);
+void sl_munmap(sl_mmapbuf_t **b);
 
 // console in non-echo mode
 void sl_restore_con();

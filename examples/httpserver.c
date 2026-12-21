@@ -39,7 +39,7 @@ static sl_option_t cmdlnopts[] = {
     {"help",        NO_ARGS,    NULL,   'h',    arg_int,    APTR(&G.help),      "show this help"},
     {"verbose",     NO_ARGS,    NULL,   'v',    arg_none,   APTR(&G.verbose),   "verbose level (each -v adds 1)"},
     {"port",        NEED_ARG,   NULL,   'p',    arg_string, APTR(&G.port),      "port or host:port to listen (default: 8080)"},
-    {"local",       NO_ARGS,    NULL,   'L',    arg_int,    APTR(&G.localonly), "bind only to 127.0.0.1 (SOCKT_NETLOCAL)"},
+    {"local",       NO_ARGS,    NULL,   'L',    arg_int,    APTR(&G.localonly), "bind only to 127.0.0.1 (the same as '-p localhost:port')"},
     {"logfile",     NEED_ARG,   NULL,   'l',    arg_string, APTR(&G.logfile),   "log file name"},
     end_option
 };
@@ -151,6 +151,12 @@ int main(int argc, char **argv){
     sl_socktype_e stype = G.localonly ? SOCKT_NETLOCAL : SOCKT_NET;
     sl_sock_t *srv = sl_sock_run_server(stype, G.port, -1, handlers);
     if(!srv) ERRX("Can't start HTTP server on %s", G.port);
+    if(!G.localonly){
+        if(srv->type == SOCKT_NETLOCAL) G.localonly = 1;
+    }
+    char *col = strrchr(G.port, ':');
+    if(col) G.port = col + 1;
+
     sl_sock_defmsghandler(srv, def_handler);
 
     signal(SIGTERM, signals);
@@ -159,13 +165,28 @@ int main(int argc, char **argv){
     signal(SIGTSTP, SIG_IGN);
     signal(SIGHUP, signals);
 
+    char hostname[1024];
+    hostname[1023] = '\0';
+    if(G.localonly) sprintf(hostname, "http://localhost:%s", G.port);
+    else{
+        if(gethostname(hostname, 1023)){
+            ERR("gethostname()");
+        }else{
+            struct hostent* h;
+            h = gethostbyname(hostname);
+            if(h) snprintf(hostname, 1023, "http://%s:%s", h->h_name, G.port);
+            else ERR("gethostbyname()");
+
+        }
+    }
+
     green("HTTP/TCP server listening on %s%s\n", G.localonly ? "127.0.0.1:" : ":", G.port);
     printf("Examples:\n"
-           "  curl -4 \"http://127.0.0.1:%s/help\"\n"
-           "  curl -4 \"http://127.0.0.1:%s/counter=42&gain=2.75&label=test+run&ch[2]=4.2\"\n"
-           "  curl -4 \"http://127.0.0.1:%s/status\"\n"
-           "  curl -4 -X POST -d \"counter=100&ch=1.1\" \"http://127.0.0.1:%s/\"\n",
-           G.port, G.port, G.port, G.port);
+           "  curl -4 \"%s/help\"\n"
+           "  curl -4 \"%s/counter=42&gain=2.75&label=test+run&ch[2]=4.2\"\n"
+           "  curl -4 \"%s/status\"\n"
+           "  curl -4 -X POST -d \"counter=100&ch=1.1\" \"%s/\"\n",
+           hostname, hostname, hostname, hostname);
 
     isconnected = true;
     while(srv && srv->connected && isconnected){

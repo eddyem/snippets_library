@@ -82,13 +82,17 @@ target_compile_options(${PROJ} PRIVATE
 )
 
 # -D
+# library only
 target_compile_definitions(${PROJ} PRIVATE
-    _GNU_SOURCE
-    _DEFAULT_SOURCE
     PACKAGE_VERSION=\"${VERSION}\"
     MINOR_VERSION=\"${MINOR_VERSION}\"
     MID_VERSION=\"${MID_VERSION}\"
     MAJOR_VERSION=\"${MAJOR_VERSION}\"
+)
+# and for subdirectories
+add_compile_definitions(
+    _GNU_SOURCE
+    _DEFAULT_SOURCE
     $<$<CONFIG:Debug>:EBUG>
     $<$<NOT:$<BOOL:${NOGETTEXT}>>:GETTEXT>
 )

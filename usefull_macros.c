@@ -45,15 +45,6 @@
 #include "usefull_macros.h"
 
 /**
- * @brief signals - signal handler
- * @param sig - signal
- * default signal handler simply exits with `sig` status
- */
-void __attribute__ ((weak)) signals(int sig){
-    exit(sig);
-}
-
-/**
  * @brief sl_libversion - version
  * @return return string with library version
  */
@@ -246,7 +237,7 @@ void *sl_alloc(size_t N, size_t S){
  * @param filename (i) - name of file to mmap
  * @return stuct with mmap'ed file or die
  */
-sl_mmapbuf_t *sl_mmap(char *filename){
+sl_mmapbuf_t *sl_mmap(const char *filename){
     int fd;
     char *ptr;
     size_t Mlen;
@@ -279,19 +270,19 @@ sl_mmapbuf_t *sl_mmap(char *filename){
     sl_mmapbuf_t *ret = MALLOC(sl_mmapbuf_t, 1);
     ret->data = ptr;
     ret->len = Mlen;
-    return  ret;
+    return ret;
 }
 
 /**
  * @brief sl_munmap - unmap memory file
- * @param b (i) - mmap'ed buffer
+ * @param b (i) - pointer to mmap'ed buffer (FREE'd)
  */
-void sl_munmap(sl_mmapbuf_t *b){
-    if(!b) return;
-    if(b->data && munmap(b->data, b->len)){
+void sl_munmap(sl_mmapbuf_t **b){
+    if(!b || !*b) return;
+    if((*b)->data && munmap((*b)->data, (*b)->len)){
         WARN(_("Can't munmap"));
     }
-    FREE(b);
+    FREE(*b);
 }
 
 /**
